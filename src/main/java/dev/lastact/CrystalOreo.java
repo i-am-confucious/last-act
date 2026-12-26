@@ -37,8 +37,8 @@ public final class CrystalOreo implements ClientModInitializer {
     private static float amount;
     private static final KillTracker<OtherClientPlayerEntity> kills=new KillTracker<>();
     private static final List<Act> acts=new ArrayList<>();
-    private static final List<Integer> bag=new ArrayList<>();
-    private static int previous=-1, quick=0;
+    private static final Rotation rotation=new Rotation();
+    private static int quick=0;
     private static WeakReference<ClientWorld> level=new WeakReference<>(null);
 
     @Override public void onInitializeClient(){
@@ -149,17 +149,9 @@ public final class CrystalOreo implements ClientModInitializer {
         if(!(p.getEntity(mc.world) instanceof OtherClientPlayerEntity victim))return;
         if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){kills.reset(victim);return;}
         if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player))
-            play(mc,settings.shuffle?next():settings.selected,victim.getEntityPos(),victim);
+            play(mc,settings.shuffle?rotation.next(settings.rotation):settings.selected,victim.getEntityPos(),victim);
     }
 
-    static int next(){
-        if(bag.isEmpty()){
-            for(int i=0;i<Scenes.NAMES.length;i++)bag.add(i);
-            Collections.shuffle(bag);
-            if(bag.getLast()==previous)Collections.swap(bag,0,bag.size()-1);
-        }
-        return previous=bag.removeLast();
-    }
     public static boolean key(long window,int key,int modifiers){
         if(settings==null || key!=settings.menuKey || (modifiers & 14)!=0)return false;
         MinecraftClient mc=game();
@@ -297,9 +289,11 @@ public final class CrystalOreo implements ClientModInitializer {
             case 21 -> hit?ITEM_FIRECHARGE_USE:ENTITY_ENDER_DRAGON_FLAP;
             case 22 -> hit?ITEM_MACE_SMASH_GROUND_HEAVY:BLOCK_CONDUIT_AMBIENT_SHORT;
             case 23 -> hit?ENTITY_RABBIT_AMBIENT:ENTITY_EVOKER_CAST_SPELL;
+            case 25 -> hit?ENTITY_TURTLE_EGG_BREAK:ENTITY_PANDA_EAT;
             default -> hit?BLOCK_ANVIL_LAND:BLOCK_ENCHANTMENT_TABLE_USE;
         };
         float pitch=switch(id){case 3,10,13->1.45f;case 1,4,5,12->.72f;default->1.1f;};
         world.playSoundClient(pos.x,pos.y+.85,pos.z,sound,SoundCategory.PLAYERS,hit?.55f:.32f,pitch,false);
+        if(id==25 && hit)world.playSoundClient(pos.x,pos.y+1,pos.z,ENTITY_CHICKEN_EGG,SoundCategory.PLAYERS,.43f,1.32f,false);
     }
 }

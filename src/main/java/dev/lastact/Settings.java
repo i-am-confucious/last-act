@@ -3,6 +3,7 @@ package dev.lastact;
 import java.io.*;
 import java.nio.file.*;
 import java.util.Properties;
+import java.util.BitSet;
 import net.fabricmc.loader.api.FabricLoader;
 
 final class Settings {
@@ -10,6 +11,7 @@ final class Settings {
     private final Properties props=new Properties();
     private final boolean existing;
     int selected=0,menuKey=75;
+    BitSet rotation=Rotation.all();
     int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
     boolean focus=true;
     boolean shuffle=true,enabled=true,sound=true,updates=true,compact=false;
@@ -27,6 +29,7 @@ final class Settings {
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
                 sound=flag("sound",true); updates=flag("updates",true); compact=flag("compact",false);
                 focus=flag("focus",true);
+                rotation=Rotation.parse(props.getProperty("rotation","all"));
                 crystalPercent=number("crystalPercent",100,25,200);
                 lengthPercent=number("lengthPercent",Scenes.DEFAULT_LENGTH,100,200);
                 selected=number("selected",0,0,Scenes.NAMES.length-1);
@@ -49,6 +52,7 @@ final class Settings {
     }
     void save(){
         props.setProperty("shuffle",String.valueOf(shuffle));
+        props.setProperty("rotation",Rotation.encode(rotation));
         props.setProperty("selected",String.valueOf(selected));
         props.setProperty("enabled",String.valueOf(enabled));
         props.setProperty("focus",String.valueOf(focus));
@@ -61,7 +65,7 @@ final class Settings {
         try {
             Files.createDirectories(path.getParent());
             try(var out=Files.newOutputStream(path)){
-                props.store(out,"CrystalOreo | menuKey is a GLFW key code. 75 = K. Update changes take effect on launch.");
+                props.store(out,"CrystalOreo | menuKey uses GLFW key codes. 75 = K. Rotation is all or comma-separated zero-based scene IDs.");
             }
             saved=true;
         }catch(IOException e){saved=false;}

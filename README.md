@@ -1,14 +1,20 @@
 # CrystalOreo
 
-**[Download CrystalOreo for Minecraft Java 1.21.11](https://github.com/i-am-confucious/last-act/releases/latest/download/CrystalOreo-1.21.11.jar)** · [Release notes](https://github.com/i-am-confucious/last-act/releases/latest) · [All 25 effects](images/gallery.png)
+**[Download CrystalOreo for Minecraft Java 1.21.11](https://github.com/i-am-confucious/last-act/releases/latest/download/CrystalOreo-1.21.11.jar)** · [Release notes](https://github.com/i-am-confucious/last-act/releases/latest) · [All 26 effects](images/gallery.png)
 
 CrystalOreo plays a 3D finisher where a defeated opponent stood. A glowing figure takes their place. Only you see and hear the effect. The mod runs on the client, sends no gameplay packets and requires no server installation.
 
-![Ten new finishers including Cosmic Catnap, Ticket Storm, Ash Phoenix and Checkmate](images/preview.gif)
+![Oreo Burst scatters 56 spinning sandwich cookies](images/oreo-burst.gif)
+
+## Choose a rotation
+
+Press **K → Edit rotation → Clear**, check the finishers you want, then press **Save**. The page arrows show more choices on smaller screens. Saving switches the mode to **Shuffle**. Each checked scene plays once per cycle. Use **Select all** to include every finisher, or choose **Cancel** to discard your changes. You can select just one.
+
+**Oreo Burst** is effect 26. Press **K → Oreo Burst → Preview** to watch the player break into 56 tiny spinning sandwich cookies. [Preview ten more finishers](images/preview.gif).
 
 ## Upgrading from Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft while online and wait for the update status in the **K** menu. Close the game normally, wait a few seconds and reopen it. Look for **CrystalOreo 1.1.1**. Your original file name, selected effect and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft while online and wait for the update status in the **K** menu. Close the game normally, wait a few seconds and reopen it. Look for **CrystalOreo 1.2.0**. Your original file name, selected effect and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with CrystalOreo. Keep only one copy. The two JAR names on the release page contain identical code. The older name keeps automatic updates working.
 
@@ -26,9 +32,9 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | Control | Action |
 | --- | --- |
 | **K** | Open the effect menu while in a world. |
-| **Shift + K** | Play the next preview without changing the selection. |
+| **Shift + K** | Preview each of the 26 finishers, including those outside your rotation. |
 | **Effect name** then **Preview** | Close the menu and play that scene in front of the camera. |
-| **Shuffle / Pinned** | Shuffle all 25 without repeats, or pin the selected effect to every kill. Use the page arrows at larger GUI scales. |
+| **Shuffle / Pinned** | Shuffle the checked scenes without repeats, or pin one finisher without losing your custom list. |
 | **Focus** | On by default. Center the camera on the scene, pull back and darken the background before playback. Turn this off to keep your regular view. |
 | **Duration** | Set the animation length from 100% to 200%. The default is 130% of the original duration. |
 | **Crystals** | Change the visible size of floating End Crystals from 25% to 200%. Default is 100%. This affects all placed crystals on your client. Their bases, beams and hitboxes stay unchanged. |
@@ -59,7 +65,7 @@ On normal exit a local Java helper waits for the game to close, verifies the dow
 
 ## Gallery
 
-![All 25 finishers, from Tractor Beam to Checkmate](images/gallery.png)
+![All 26 finishers, from Tractor Beam to Oreo Burst](images/gallery.png)
 
 The previews use the mod's scene geometry on a neutral stage. In Minecraft the effects appear in the world, with the game’s camera and terrain.
 

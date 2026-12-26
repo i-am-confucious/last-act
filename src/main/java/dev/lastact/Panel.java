@@ -1,5 +1,6 @@
 package dev.lastact;
 
+import java.util.BitSet;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -12,7 +13,8 @@ import net.minecraft.util.Formatting;
 /** Five columns on wide displays, paged buttons at larger GUI scales. */
 final class Panel extends Screen {
     private final Settings s;
-    private int x,y,w,page=-1,pages;
+    private int x,y,w,top,page=-1,pages;
+    private BitSet draft;
     private ButtonWidget check;
     Panel(Settings settings){super(Text.literal("CrystalOreo"));s=settings;}
     @Override public boolean shouldPause(){return false;}
@@ -25,29 +27,63 @@ final class Panel extends Screen {
             .setTooltip(Tooltip.of(Text.literal(tooltip)));
     }
     private void refresh(){s.save();clearAndInit();}
+    private void editRotation(){
+        draft=(BitSet)s.rotation.clone();
+        clearAndInit();
+    }
+    private void cancelEdit(){draft=null;clearAndInit();}
+    @Override public void close(){
+        if(draft!=null)cancelEdit();
+        else super.close();
+    }
+    private void rotationControls(){
+        control(0,0,"Select all","Include every finisher.",()->{draft=Rotation.all();clearAndInit();});
+        control(1,0,"Clear","Uncheck everything so you can pick a few.",()->{draft.clear();clearAndInit();});
+        control(2,0,"Cancel","Keep your previous rotation.",this::cancelEdit);
+        var save=button(x+3*w/4+1,y+129,w/4-2,"Save",()->{
+            if(draft.isEmpty())return;
+            s.rotation=draft;
+            s.shuffle=true;
+            draft=null;
+            refresh();
+        });
+        save.active=!draft.isEmpty();
+        save.setTooltip(Tooltip.of(Text.literal("Save the checked finishers and switch to Shuffle.")));
+    }
     private static String on(boolean value){return value?"On":"Off";}
     @Override protected void init(){
         w=Math.min(width-14,544)/4*4;
-        int cols=w>=485?5:3;
-        int count=5*cols;
+        check=null;
+        boolean wide=w>=485 && height>=260;
+        int cols=wide?5:3;
+        int count=(wide?6:5)*cols;
+        int extra=wide?20:0;
         pages=(Scenes.NAMES.length+count-1)/count;
         if(page<0 || page>=pages)page=s.selected/count;
-        x=(width-w)/2; y=(height-226)/2;
+        x=(width-w)/2; top=(height-226-extra)/2; y=top+extra;
         if(pages>1){
-            button(x+w-76,y+1,20,"<",()->{page=(page+pages-1)%pages; clearAndInit();});
-            button(x+w-21,y+1,20,">",()->{page=(page+1)%pages; clearAndInit();});
+            button(x+w-76,top+1,20,"<",()->{page=(page+pages-1)%pages; clearAndInit();});
+            button(x+w-21,top+1,20,">",()->{page=(page+1)%pages; clearAndInit();});
         }
         for(int i=0;i<count && page*count+i<Scenes.NAMES.length;i++){
             int k=page*count+i;
-            var choice=button(x+(i%cols)*w/cols+1,y+23+i/cols*20,w/cols-2,Scenes.NAMES[k],()->{
-                s.selected=k;refresh();
+            int rowCount=Math.min(cols,Scenes.NAMES.length-page*count-i/cols*cols);
+            int inset=(cols-rowCount)*w/(2*cols);
+            var choice=button(x+inset+(i%cols)*w/cols+1,top+23+i/cols*20,w/cols-2,Scenes.NAMES[k],()->{
+                if(draft!=null){draft.flip(k); clearAndInit();}
+                else {s.selected=k;refresh();}
             });
-            if(k==s.selected)choice.setMessage(Text.literal(Scenes.NAMES[k]).formatted(Formatting.AQUA));
+            if(draft!=null){
+                boolean included=draft.get(k);
+                choice.setMessage(Text.literal((included?"✓ ":"")+Scenes.NAMES[k])
+                    .formatted(included?Formatting.AQUA:Formatting.GRAY));
+            }else if(k==s.selected)choice.setMessage(Text.literal(Scenes.NAMES[k]).formatted(Formatting.AQUA));
         }
+        if(draft!=null){rotationControls();return;}
         control(0,0,"Preview","Play "+Scenes.NAMES[s.selected]+" in front of you.",()->{close();CrystalOreo.preview(s.selected);});
-        control(1,0,s.shuffle?"Shuffle":"Pinned","Shuffle all 25, or pin the selected scene for every kill.",()->{s.shuffle=!s.shuffle;refresh();});
-        control(2,0,"Focus: "+on(s.focus),"Turn toward the scene and dim the world. Move the mouse to release the camera.",()->{s.focus=!s.focus;refresh();});
-        control(3,0,"Kills: "+on(s.enabled),"Play effects on player kills. Previews work either way.",()->{s.enabled=!s.enabled;refresh();});
+        control(1,0,s.shuffle?"Shuffle":"Pinned","Switch between your saved rotation and a single pinned scene.",()->{s.shuffle=!s.shuffle;refresh();});
+        control(2,0,"Edit rotation","Choose the finishers that play in Shuffle.",this::editRotation);
+        control(3,0,"Focus: "+on(s.focus),"Turn toward the scene and dim the world. Move the mouse to release the camera.",()->{s.focus=!s.focus;refresh();});
         control(0,1,"Sound: "+on(s.sound),"Play local sound effects.",()->{s.sound=!s.sound;refresh();});
         control(1,1,s.compact?"FX: Small":"FX: Full","Change the size of the finisher.",()->{s.compact=!s.compact;refresh();});
         control(2,1,"Updates: "+on(s.updates),"Check on launch and when returning after an hour away. Queued updates install on exit.",()->{
@@ -55,7 +91,7 @@ final class Panel extends Screen {
             if(s.updates)CrystalOreo.checkNow();
             refresh();
         });
-        control(3,1,"Done","Save and close.",this::close);
+        control(3,1,"Kills: "+on(s.enabled),"Play effects on player kills. Previews work either way.",()->{s.enabled=!s.enabled;refresh();});
         int half=(w-48)/2;
         addDrawableChild(new Percent(x+1,y+173,half-2,"Crystals",25,200,s.crystalPercent,
             v->s.crystalPercent=v,"Scale the floating part of all End Crystals. Hitboxes stay the same."));
@@ -63,7 +99,8 @@ final class Panel extends Screen {
             v->s.lengthPercent=v,"100% is the original speed. Higher values give you more time to watch."));
         button(x+2*half+1,y+173,46,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Reset both sliders.")));
-        check=button(x+w-71,y+199,70,"Check now",CrystalOreo::checkNow);
+        button(x+w-47,y+199,46,"Done",this::close);
+        check=button(x+w-115,y+199,66,"Check now",CrystalOreo::checkNow);
         check.active=CrystalOreo.canCheck();
         check.setTooltip(Tooltip.of(Text.literal("With Updates on, check GitHub now and install a verified update on exit.")));
     }
@@ -84,16 +121,26 @@ final class Panel extends Screen {
     }
     @Override public void removed(){s.save(); super.removed();}
     @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
-        g.fill(x-4,y-3,x+w+4,y+226,0xe2111323);
-        g.fill(x-4,y-3,x+w+4,y-1,0xff83ece7);
-        g.drawTextWithShadow(textRenderer,"CrystalOreo  §7"+CrystalOreo.version,x+3,y+7,0xff93fdf2);
-        if(pages>1)g.drawCenteredTextWithShadow(textRenderer,(page+1)+"/"+pages,x+w-39,y+7,0xffffffff);
-        g.drawCenteredTextWithShadow(textRenderer,(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected],
-                width/2+(pages>1?12:0),y+7,0xffecf7ff);
-        String hint=s.shuffle?"Select a scene. Click Shuffle to pin it.":"Pinned scene plays on every kill.";
+        g.fill(x-4,top-3,x+w+4,y+(draft==null?226:187),0xe2111323);
+        g.fill(x-4,top-3,x+w+4,top-1,0xff83ece7);
+        g.drawTextWithShadow(textRenderer,draft==null?"CrystalOreo  §7"+CrystalOreo.version:"Edit rotation",x+3,top+7,0xff93fdf2);
+        if(pages>1)g.drawCenteredTextWithShadow(textRenderer,(page+1)+"/"+pages,x+w-39,top+7,0xffffffff);
+        if(draft!=null){
+            String count=draft.cardinality()+" / "+Scenes.NAMES.length+" selected";
+            g.drawCenteredTextWithShadow(textRenderer,count,width/2,top+7,0xffecf7ff);
+            String line=draft.isEmpty()?"Select at least one finisher.":"Only checked finishers will play in Shuffle.";
+            g.drawCenteredTextWithShadow(textRenderer,line,width/2,y+155,draft.isEmpty()?0xffffc26b:0xffc9d7e6);
+            g.drawCenteredTextWithShadow(textRenderer,"Save to switch to this rotation.",width/2,y+169,0xff99aabd);
+            super.render(g,mouseX,mouseY,delta);
+            return;
+        }
+        String title=(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected];
+        g.drawCenteredTextWithShadow(textRenderer,textRenderer.trimToWidth(title,pages>1?w-182:w-190),
+                width/2+(pages>1?12:0),top+7,0xffecf7ff);
+        String hint=s.shuffle?"Shuffle · "+s.rotation.cardinality()+" in rotation":"Pinned for every kill";
         g.drawTextWithShadow(textRenderer,hint,x+3,y+198,0xffc9d7e6);
         String status=s.saved?CrystalOreo.statusText():"Could not save config/lastact.properties";
-        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-78),x+3,y+211,0xff99aabd);
+        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-121),x+3,y+211,0xff99aabd);
         super.render(g,mouseX,mouseY,delta);
     }
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "name": "CrystalOreo",
-  "description": "25 local PvP finishers, optional camera focus and adjustable End Crystal visuals. Press K in a world.",
+  "description": "26 local PvP finishers, optional camera focus and adjustable End Crystal visuals. Press K in a world.",
   "environment": "client",
   "entrypoints": { "client": ["dev.lastact.CrystalOreo"] },
   "mixins": ["lastact.mixins.json"],

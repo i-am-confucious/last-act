@@ -13,16 +13,58 @@ public final class SceneTests {
             Files.writeString(file,"selected=9\nshuffle=false\nsound=false\nmenuKey=84\nupdates=false\n");
             var s=new Settings(file);
             check(s.selected==9 && !s.shuffle && !s.sound && s.menuKey==84 && !s.updates,"legacy settings");
+            check(s.rotation.equals(Rotation.all()),"legacy config includes new effects");
+            s.rotation=Rotation.parse("5,12,25");
             check(s.focus && s.crystalPercent==100 && s.lengthPercent==130,"new defaults");
             check(s.changedVersion("1.1.0") && !s.changedVersion("1.1.0"),"install receipt once");
             s.crystalPercent=45; s.lengthPercent=175; s.focus=false; s.save();
             var read=new Settings(file);
+            check(read.rotation.equals(s.rotation) && !read.shuffle,"custom list survives pinning and restart");
             check(!read.changedVersion("1.1.0") && read.changedVersion("1.2.0"),"remembered release");
             check(read.crystalPercent==45 && read.lengthPercent==175 && !read.focus && read.selected==9,"persistence");
             Files.writeString(file,"crystalPercent=-90\nlengthPercent=300\nmenuKey=x\n");
             var bounds=new Settings(file);
             check(bounds.crystalPercent==25 && bounds.lengthPercent==200 && bounds.menuKey==75,"value bounds");
         } finally {Files.deleteIfExists(file);}
+    }
+    private static void rotations(){
+        var rotation=new Rotation();
+        BitSet allowed=Rotation.all();
+        check(Rotation.parse("-1,10000,oops").equals(allowed),"invalid IDs");
+        check(Rotation.encode(allowed).equals("all"),"default includes future scenes");
+        check(Rotation.encode(Rotation.parse("25,0,25,101,1")).equals("0,1,25"),"stable IDs");
+        for(String raw:List.of("all","5,25","1,7,8,12,25","25")){
+            allowed=Rotation.parse(raw);
+            int last=-1;
+            for(int bag=0;bag<50;bag++){
+                BitSet played=new BitSet();
+                for(int i=0;i<allowed.cardinality();i++){
+                    int id=rotation.next(allowed);
+                    check(allowed.get(id) && !played.get(id),"included once");
+                    check(id!=last || allowed.cardinality()==1,"bag boundary");
+                    played.set(id); last=id;
+                }
+                check(played.equals(allowed),"rotation completeness");
+            }
+        }
+        allowed=Rotation.all();
+        rotation.next(allowed);
+        allowed.clear();allowed.set(25);
+        check(rotation.next(allowed)==25,"removed items leave the queue immediately");
+    }
+    private static void burst(){
+        Fx f=new Fx();
+        Scenes.draw(f,25,.50);
+        int cream=0;
+        float lo=0,hi=0,back=0,front=0;
+        for(int i=0;i<f.count;i++){
+            if((f.colors[i]&0xffffff)==0xfff6d9)cream++;
+            lo=Math.min(lo,f.xyz[12*i]); hi=Math.max(hi,f.xyz[12*i]);
+            back=Math.min(back,f.xyz[12*i+2]); front=Math.max(front,f.xyz[12*i+2]);
+        }
+        check(cream>=6*OreoBurst.COOKIES,"cream filling");
+        check(lo< -2 && hi>2 && back< -1.6 && front>1.6,"cookies spread in 3D");
+        f.reset();Scenes.draw(f,25,1);check(f.count==0,"clean exit");
     }
     private static void camera(){
         check(Focus.weight(0,3)==0 && Focus.weight(Focus.LEAD,3)==1,"lead");
@@ -76,17 +118,10 @@ public final class SceneTests {
         k.damage(a,true,0);
         k.clear();
         check(!k.death(a,2),"world change");
-        int last=-1;
-        for(int bag=0;bag<50;bag++){
-            Set<Integer> ids=new HashSet<>();
-            for(int i=0;i<Scenes.NAMES.length;i++){
-                int id=CrystalOreo.next();
-                check(id!=last && ids.add(id),"shuffle repeat"); last=id;
-            }
-        }
+        rotations();burst();
         Fx f=new Fx();
         int max=0;
-        check(Scenes.NAMES.length==25 && Scenes.IMPACT.length==25 && Scenes.SECONDS.length==25,"catalog");
+        check(Scenes.NAMES.length==26 && Scenes.IMPACT.length==26 && Scenes.SECONDS.length==26,"catalog");
         for(int i=0;i<Scenes.NAMES.length;i++){
             long n=0;
             for(int frame=0;frame<=240;frame++){

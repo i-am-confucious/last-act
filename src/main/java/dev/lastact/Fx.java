@@ -51,7 +51,7 @@ final class Fx {
         mat.transformPosition((float)x,(float)y,(float)z,v);
         xyz[i]=v.x; xyz[i+1]=v.y; xyz[i+2]=v.z;
     }
-    private void face(double x,double y,double z,double a,double b,double c,
+    void face(double x,double y,double z,double a,double b,double c,
                       double i,double j,double k,double p,double q,double r,int rgb){
         int opacity=(int)(alpha[level]*255+.5);
         if(opacity<=0)return;
