@@ -7,6 +7,6 @@
              "CrystalModel", "Hud", "CameraAccess", "CameraHook", "DeathBackground", "WindowFocus",
              "AnchorAtlasHook", "SpritePixels", "AnchorItem", "AnchorCharge", "MilkBar",
              "OreoCrystalHook", "OreoSkyHook", "OreoResources", "OreoPlayerHook",
-             "OreoAnimations", "OreoFrames", "OreoSheets", "OreoAtlasAccess", "TotemPop"],
+             "OreoAnimations", "OreoFrames", "OreoSheets", "OreoAtlasAccess", "TotemPop", "GroveButton"],
   "injectors": {"defaultRequire": 1}
 }

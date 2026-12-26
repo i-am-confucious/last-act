@@ -7,12 +7,35 @@
 <p align="center">
   <strong><a href="https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-1.21.11.jar">Download OreoCraft for Java 1.21.11</a></strong>
   · <a href="https://github.com/i-am-confucious/last-act/releases/latest">Release notes</a>
+  · <a href="#oreo-grove">Create Oreo Grove</a>
   · <a href="images/anchors.png">Anchor skins</a>
   · <a href="images/gallery.png">All 26 effects</a>
   · <a href="https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-Skin.png">Player skin PNG</a>
 </p>
 
 OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Opponents become glowing figures. Your own animation uses your current skin. Only you see and hear the effects. The mod requires no server installation. The optional **Auto GG** setting sends a real chat message and starts off.
+
+## Oreo Grove
+
+Press **K on the Minecraft title screen** or go to **Singleplayer → Oreo Grove**. The button says **Grove** on narrower screens. Choose **Creative** or **Survival**, then click **Create new world**. With the default seed `104732`, you start in a clearing between giant cookie plants. Clear the seed field for random terrain.
+
+![Oreo Grove render with mint and berry wafer canopies, hanging glow berries and a giant cookie flower](images/oreo-grove.png)
+
+The entire Overworld grows as one biome. Six giant plants rise 19–29 blocks above the ground. Follow the twisting vines up through a wafer cap, or look behind a standing cookie flower for its climb. Creative starts on Peaceful with commands enabled. In Survival, expect normal difficulty and no commands.
+
+Your first visit gives you **24 cookies** and three named animals. More of their kind spawn around the Grove. Use a cookie on an animal to feed it and get a 30-second boost. The same food works for breeding. Craft one wheat with one dark oak log for eight more cookies.
+
+![Rendered previews of Creme Cow, Wafer Pig and Crumb Chicken](images/grove-animals.png)
+
+| Animal | Boost |
+| --- | --- |
+| Creme Cow | Jump Boost V |
+| Wafer Pig | Speed II |
+| Crumb Chicken | Slow Falling |
+
+**Create new world** always makes a new singleplayer save. Reopen a Grove from the normal world list to continue building. Its world generation and animal textures live inside that save. Keep its `datapacks` folder and `resources.zip` together when moving it. Existing saves and multiplayer servers are unaffected. **Ctrl + K** pauses client effects and leaves the world and its animals in place. If the Grove button is missing, check that OreoCraft is on.
+
+The previews above use the original block layouts and skin artwork with illustrative lighting. Terrain varies by seed.
 
 ## Oreo Mode
 
@@ -78,7 +101,7 @@ Press **K → Edit rotation → Clear**, check the finishers you want, then pres
 
 ## Updating OreoCraft, CrystalOreo or Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit** or **Restart for 1.6.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.6.0** in the K menu. Your original file name, selected effects and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** in a world. Wait for **Installs on exit** or **Restart for 1.7.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.7.0** in the in-game K menu. Your original file name, selected effects and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with OreoCraft. Keep only one copy. The JARs with older names keep update and download links working. All contain identical code.
 
@@ -95,8 +118,8 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 
 | Control | Action |
 | --- | --- |
-| **K** | Open the effect menu while in a world. |
-| **Ctrl + K** | Turn the entire mod off or back on while playing. |
+| **K** | Open the Grove creator at the title screen or the effect menu while in a world. |
+| **Ctrl + K** | Turn the client effects, notices and Auto GG off or back on while playing. |
 | **Oreo Mode** | Pause the theme, choose individual effects, clear all or restore Super Duper Double Stuffed Maxx. |
 | **Auto GG** | Set and enable win and loss messages for multiplayer. Off by default. |
 | **Anchor skins** | Pick one of six client-side Respawn Anchor textures or restore Original. The preview buttons change only the gallery. |
@@ -147,7 +170,7 @@ Use JDK 21 on PATH, Python 3.10 or newer and a local copy of Java Edition 1.21.1
 python build.py --test
 ```
 
-The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no game classes or assets.
+The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. The build also generates the self-contained Grove packs and checks new saves, name collisions, all six plant templates and all three animal textures. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no Minecraft classes or textures.
 
 The tests check all 38 switches, texture routing and transparency, player suit selection, cookie colors and motion, totem size settings, win and loss messages, duplicate suppression, anchors, bypass, saved settings, camera timing and collisions, death-screen transitions, skin geometry, kill attribution, shuffle and update verification. Live servers differ in how they report kills and match results.
 

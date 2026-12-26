@@ -48,6 +48,22 @@ def pack(files, target):
 def sources(folder):
     return sorted((ROOT / folder).rglob('*.java'))
 
+def grove_packs(base,resources):
+    """Generate local-to-save packs, outside the globally mounted assets/data roots."""
+    grove=base/'grove'
+    for generator in ('grove_data.py','grove_plants.py'):
+        run(sys.executable,ROOT/'tools'/generator,grove)
+    data={f.relative_to(grove).as_posix():f.read_bytes() for f in grove.rglob('*') if f.is_file()}
+    if not any(k.endswith('.nbt') for k in data):
+        raise ValueError('Missing Grove world generation templates')
+    pack(data,BUILD/'oreo-grove.zip')
+    skins={'pack.mcmeta':json.dumps({'pack':{'min_format':[75,0],'max_format':[75,0],
+                                             'description':'Oreo Grove animals'}}).encode()}
+    for kind in ('cow','pig','chicken'):
+        path='assets/lastact/textures/entity/grove/'+kind+'.png'
+        skins[path]=(resources/path).read_bytes()
+    pack(skins,BUILD/'grove-animals.zip')
+
 def main():
     default = Path(os.environ.get('APPDATA',Path.home())) / '.minecraft'
     if sys.platform == 'darwin':
@@ -72,6 +88,8 @@ def main():
     named = BUILD/'named.jar'
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         base = Path(tmp)
+        resources = ROOT/'src/main/resources'
+        grove_packs(base,resources)
         if not named.exists():
             run('java','-jar',remap,client,base/'named.jar',mapping,'official','named','--ignoreConflicts')
             (base/'named.jar').replace(named)
@@ -87,6 +105,7 @@ def main():
             if args.test:
                 run('java','-cp',testcp,'dev.lastact.SceneTests')
                 run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.OreoWorldTests',client)
+                run('java','-cp',testcp,'dev.lastact.GroveTests',BUILD)
                 run('java','-cp',testcp,'dev.lastact.update.UpdateTests')
             if args.gallery:
                 run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.Preview',BUILD/'gallery')
@@ -97,8 +116,9 @@ def main():
         out.mkdir()
         run('java','-jar',remap,classes,out,mapping,'named','intermediary',named,
             loader,mixin,'--ignoreConflicts')
-        resources = ROOT/'src/main/resources'
         files = {p.relative_to(out).as_posix():p.read_bytes() for p in out.rglob('*.class')}
+        for name in ('oreo-grove.zip','grove-animals.zip'):
+            files['grove/'+name]=(BUILD/name).read_bytes()
         for filename in ['fabric.mod.json','lastact.mixins.json','lastact.pub']:
             files[filename] = (resources/filename).read_bytes()
         for asset in (resources/'assets/lastact').rglob('*'):

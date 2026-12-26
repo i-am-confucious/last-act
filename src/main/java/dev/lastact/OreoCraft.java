@@ -278,6 +278,11 @@ public final class OreoCraft implements ClientModInitializer {
         if(action==Shortcut.NONE)return false;
         MinecraftClient mc=game();
         if(mc.getWindow().getHandle()!=window)return false;
+        if(action==Shortcut.MENU && mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen title
+                && mc.getOverlay()==null && GroveScreen.available(mc)){
+            mc.setScreen(new GroveScreen(title));
+            return true;
+        }
         if(mc.currentScreen instanceof Panel panel){
             if(panel.editingChat() && action!=Shortcut.TOGGLE)return false;
             if(action==Shortcut.TOGGLE)panel.toggleMaster();

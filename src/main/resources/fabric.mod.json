@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "name": "OreoCraft",
-  "description": "Oreo Mode with 38 switches, custom player suits, a cookie world, adjustable crystals and totem pops, 26 finishers and optional custom Auto GG. K opens settings. Ctrl + K toggles OreoCraft.",
+  "description": "Create an Oreo Grove singleplayer world from the title screen with K. In game, K opens settings and Ctrl + K toggles the client effects.",
   "environment": "client",
   "entrypoints": { "client": ["dev.lastact.OreoCraft"] },
   "mixins": ["lastact.mixins.json"],
