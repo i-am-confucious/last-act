@@ -19,7 +19,30 @@ enum Oreo {
     HOTBAR("hotbar","Wafer hotbar","A chocolate tray with a bright cream frame around the selected slot."),
     FOOD("food","Cookie hunger","Full, half and empty sandwiches show hunger. Green filling marks the Hunger effect."),
     XP("xp","Milk XP","Fill the experience bar with milk. The level and progress stay the same."),
-    RETICLE("reticle","Crumb orbit","Tiny cookie crumbs orbit the original crosshair. The center stays clear.");
+    RETICLE("reticle","Crumb orbit","Tiny cookie crumbs orbit the original crosshair. The center stays clear."),
+
+    SUIT("suit","My Oreo suit","Wear the blue Oreo skin on this client, including first-person arms. Your account skin stays unchanged."),
+    PLAYERS("players","Other players","Give other players cookie suits in team or player colors. Names and armor stay visible."),
+    MOBS("mobs","Wafer mobs","Chocolate fur, cream stripes and blue accents on creatures, enemies and bosses."),
+    ARMOR("armor","Cream armor","Embossed equipment, trims and Elytra. Keeps material colors distinct."),
+    TERRAIN("terrain","Cookie blocks","Layered wafers, stamped Oreos and biscuit textures on building blocks and terrain."),
+    PLANTS("plants","Mint forests","Change wood, plants, crops and foliage into mint and chocolate."),
+    LIQUIDS("liquids","Milk rivers","Cream currents, caramel lava, frosted ice and milk foam. Water still picks up biome color."),
+    ORES("ores","Candy ores","Colored candy centers and chocolate seams for ores and mineral storage blocks."),
+    TOOLS("tools","Cookie weapons","Frosted edges, cookie grips and bright material colors on weapons and tools."),
+    ITEMS("items","Cookie items","Style food, crystals, drops and inventory items. Special golden Oreos and totems have separate switches."),
+    PARTICLES("particles","Cookie particles","Turn particles into spinning cookies, milk flecks and colored crumbs."),
+    WEATHER("weather","Milk weather","Milk rain, tiny cookie snowflakes and a chocolate sky in the End."),
+    GLINT("glint","Glitter icing","Cream and blue shimmer on enchanted items and equipment."),
+    MENUS("menus","Wafer menus","Dark biscuit panels, cream highlights, blue buttons and cookie inventory backgrounds."),
+    STATUS("status","Candy HUD","Style hearts, armor points, effects, boss bars and map icons. Keeps health colors distinct."),
+    ART("art","Cookie paintings","Hang giant cookie portraits and night-sky cookie mosaics."),
+    DECOR("decor","Sweet furniture","Style chests, beds, pots, signs, boats, banners and shields."),
+    MAGIC("magic","Milk magic","Color beams, portals, fire, orbs, projectiles and screen effects."),
+    BREAKS("breaks","Block cookies","Broken blocks scatter tiny cookies in the colors of their material."),
+    DEATHS("deaths","Enemy cookies","Other players and hostile mobs burst into cookies in their own colors.");
+
+    static final int PER_PAGE=18;
 
     final String key,title,hint;
     Oreo(String key,String title,String hint){this.key=key;this.title=title;this.hint=hint;}

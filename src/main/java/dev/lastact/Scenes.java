@@ -14,6 +14,7 @@ final class Scenes {
     static final double[] IMPACT = {.28,.28,.50,.64,.41, .74,.45,.25,.55,.425, .32,.65,.43,.35,.62,
                                     .59,.64,.58,.36,.61, .63,.36,.595,.525,.63, OreoBurst.BREAK};
     static final int DEFAULT_LENGTH = 130;
+    static final int OREO_BURST=25;
 
     static void draw(Fx f,int id,double t) {
         f.push();
@@ -22,7 +23,7 @@ final class Scenes {
         else if (id<10) Cosmic.draw(f,id,t);
         else if (id<15) Arcade.draw(f,id,t);
         else if (id<20) Chaos.draw(f,id,t);
-        else if (id<25) Mythic.draw(f,id,t);
+        else if (id<OREO_BURST) Mythic.draw(f,id,t);
         else OreoBurst.draw(f,t);
         f.pop();
     }

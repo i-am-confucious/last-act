@@ -2,6 +2,7 @@ package dev.lastact.mixin;
 
 import dev.lastact.AnchorAtlas;
 import dev.lastact.OreoArt;
+import dev.lastact.OreoTextures;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import net.minecraft.client.item.ItemModelManager;
 import net.minecraft.client.render.item.ItemRenderState;
@@ -27,5 +28,6 @@ abstract class AnchorItem {
                                     World world,HeldItemContext holder,int seed,CallbackInfo ci){
         Object key=AnchorAtlas.itemKey();
         if(key!=null && stack.isOf(Items.RESPAWN_ANCHOR))state.addModelKey(key);
+        if(context==ItemDisplayContext.GUI && OreoTextures.itemKey()!=null)state.addModelKey(OreoTextures.itemKey());
     }
 }

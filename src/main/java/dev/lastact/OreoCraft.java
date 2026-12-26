@@ -20,6 +20,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityStatuses;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.SkinTextures;
 import net.minecraft.network.packet.s2c.play.*;
@@ -54,6 +55,7 @@ public final class OreoCraft implements ClientModInitializer {
 
     @Override public void onInitializeClient(){
         settings=new Settings();
+        OreoTextures.refresh();
         AnchorAtlas.apply(anchorSkin());
         var container=FabricLoader.getInstance().getModContainer("lastact").orElseThrow();
         version=container.getMetadata().getVersion().getFriendlyString();
@@ -67,6 +69,8 @@ public final class OreoCraft implements ClientModInitializer {
         return switch(key){
             case "sky" -> Oreo.SKY.on();
             case "crystals" -> Oreo.CRYSTALS.on();
+            case "suit" -> Oreo.SUIT.on();
+            case "players" -> Oreo.PLAYERS.on();
             default -> false;
         };
     }
@@ -76,6 +80,7 @@ public final class OreoCraft implements ClientModInitializer {
     }
     static boolean updateOreo(){
         OreoShow.clear();
+        OreoTextures.refresh();
         settings.save();
         return AnchorAtlas.apply(anchorSkin());
     }
@@ -84,6 +89,7 @@ public final class OreoCraft implements ClientModInitializer {
         if(skin==AnchorSkin.STUFFED){
             settings.oreoMode=true;
             settings.oreos.add(Oreo.ANCHOR);
+            OreoTextures.refresh();
         }else{
             if(settings.oreoMode)settings.oreos.remove(Oreo.ANCHOR);
             settings.anchor=skin;
@@ -94,6 +100,7 @@ public final class OreoCraft implements ClientModInitializer {
     static void setMaster(boolean on){
         if(settings.master==on)return;
         settings.master=on;
+        OreoTextures.refresh();
         AnchorAtlas.apply(anchorSkin());
         if(!on){
             clearPlayback();
@@ -128,8 +135,9 @@ public final class OreoCraft implements ClientModInitializer {
         MinecraftClient mc=MinecraftClient.getInstance();
         if(mc.world==null || mc.player==null || mc.getNetworkHandler()!=source || !source.getConnection().isOpen()
                 || mc.isInSingleplayer() || mc.getChatRestriction()!=MinecraftClient.ChatRestriction.ENABLED)return;
-        if(autoGG.result(source,text.getString(),title,mc.player.getGameProfile().name(),System.nanoTime()))
-            source.sendChatMessage("gg");
+        String line=autoGG.message(source,text.getString(),title,mc.player.getGameProfile().name(),System.nanoTime(),
+                settings.winMessage,settings.lossMessage);
+        if(line!=null)source.sendChatMessage(line);
     }
     static void checkNow(){
         if(installedJar==null){updateStatus="Development build. Updates disabled.";return;}
@@ -147,6 +155,7 @@ public final class OreoCraft implements ClientModInitializer {
     }
 
     public static float crystalScale(){return active()?settings.crystalPercent/100f:1f;}
+    public static float totemScale(){return active()?settings.totemPercent/100f:1f;}
     public static float focusAmount(){return active()?amount:0f;}
     public static void indicator(DrawContext ctx){
         if(!active())return;
@@ -234,11 +243,23 @@ public final class OreoCraft implements ClientModInitializer {
         MinecraftClient mc=game();
         if(mc.world==null || mc.player==null)return;
         Entity entity=p.getEntity(mc.world);
-        if(entity==mc.player && event==EntityStatuses.USE_TOTEM_OF_UNDYING)OreoShow.totem(mc);
-        if(!settings.enabled || !(entity instanceof OtherClientPlayerEntity victim))return;
-        if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){kills.reset(victim);return;}
-        if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player) && !showingDeath())
-            play(mc,settings.shuffle?rotation.next(settings.rotation):settings.selected,victim.getEntityPos(),victim);
+        if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){
+            if(entity==mc.player)OreoShow.totem(mc);
+            if(entity instanceof OtherClientPlayerEntity other)kills.reset(other);
+            return;
+        }
+        if(!(entity instanceof LivingEntity e) || e==mc.player || showingDeath())return;
+        if(e instanceof OtherClientPlayerEntity victim){
+            if(!settings.enabled)return;
+            if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player)){
+                play(mc,settings.shuffle?rotation.next(settings.rotation):settings.selected,victim.getEntityPos(),victim);
+                return;
+            }
+        }
+        if(OreoShow.enemy(mc,e) && !replaced(e)){
+            double scale=Math.clamp(e.getHeight()/1.8,.45,1.9);
+            OreoShow.scatter(e,e.getEntityPos(),scale,EnemyColors.forEntity(mc,e));
+        }
     }
 
     enum Shortcut { MENU, TOGGLE, PREVIEW, NONE }
@@ -258,6 +279,7 @@ public final class OreoCraft implements ClientModInitializer {
         MinecraftClient mc=game();
         if(mc.getWindow().getHandle()!=window)return false;
         if(mc.currentScreen instanceof Panel panel){
+            if(panel.editingChat() && action!=Shortcut.TOGGLE)return false;
             if(action==Shortcut.TOGGLE)panel.toggleMaster();
             else panel.close();
             return true;
@@ -301,6 +323,7 @@ public final class OreoCraft implements ClientModInitializer {
         final WeakReference<OtherClientPlayerEntity> victim;
         final DeathView death;
         final SkinTextures skin;
+        final int[] palette;
         final long start=System.nanoTime();
         final double length,scale;
         final float initialYaw,initialPitch;
@@ -310,6 +333,7 @@ public final class OreoCraft implements ClientModInitializer {
             this.id=id;this.pos=pos;this.yaw=yaw;
             this.death=death;
             skin=death==null?null:mc.player.getSkin();
+            palette=player!=null && OreoShow.enemy(mc,player)?EnemyColors.forEntity(mc,player):null;
             victim=player==null?null:new WeakReference<>(player);
             length=Scenes.SECONDS[id]*settings.lengthPercent/100.;
             scale=settings.compact?.58:1;
@@ -389,7 +413,9 @@ public final class OreoCraft implements ClientModInitializer {
     }
     public static boolean replaced(Entity player){
         if(showingDeath() && deathSession.owns(player))return true;
-        if(!active() || acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p) || !p.isDead())return false;
+        if(!active() || !(player instanceof LivingEntity living) || !living.isDead())return false;
+        if(OreoShow.replaced(living))return true;
+        if(acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p))return false;
         for(Act a:acts)if(a.victim!=null && a.victim.get()==p && a.progress(System.nanoTime())<1)return true;
         return false;
     }
@@ -415,7 +441,10 @@ public final class OreoCraft implements ClientModInitializer {
                 a.impact=true;
                 if(settings.sound)cue(mc,a.pos,a.id,true);
                 OreoShow.crunch(mc,a.pos);
+                if(a.palette!=null && Oreo.DEATHS.on() && a.id!=Scenes.OREO_BURST)
+                    OreoShow.scatter(null,a.pos,a.scale,a.palette);
             }
+            Stage.effects().cookieColors=Oreo.DEATHS.on()?a.palette:null;
             Stage.draw(a.id,t,a.pos,camera,a.yaw,a.scale,a.skin);
         }
         Stage.flush(buffers);

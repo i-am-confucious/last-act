@@ -78,7 +78,7 @@ final class OreoHud {
             double q=i/7.;
             int x=(int)(w*(.5+sign*(.46-.21*q*flare+.32*out)));
             int y=(int)(h*(.64-.37*q-.076*sin(q*PI)-.18*out-.13*flare));
-            int r=(int)round((1-out)*(4+4*q));
+            int r=(int)round((1-out)*(4+4*q)*OreoCraft.totemScale());
             if(r<1)continue;
             g.fill(x-r,y+1,x+r,y+3*r,BLUE);
             g.fill(x-r,y+1,x+r,y+2*r,MILK);

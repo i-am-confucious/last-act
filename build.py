@@ -86,6 +86,7 @@ def main():
                 '-d',tools,*sources('tools'))
             if args.test:
                 run('java','-cp',testcp,'dev.lastact.SceneTests')
+                run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.OreoWorldTests',client)
                 run('java','-cp',testcp,'dev.lastact.update.UpdateTests')
             if args.gallery:
                 run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.Preview',BUILD/'gallery')

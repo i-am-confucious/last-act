@@ -9,13 +9,27 @@
   · <a href="https://github.com/i-am-confucious/last-act/releases/latest">Release notes</a>
   · <a href="images/anchors.png">Anchor skins</a>
   · <a href="images/gallery.png">All 26 effects</a>
+  · <a href="https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-Skin.png">Player skin PNG</a>
 </p>
 
 OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Opponents become glowing figures. Your own animation uses your current skin. Only you see and hear the effects. The mod requires no server installation. The optional **Auto GG** setting sends a real chat message and starts off.
 
 ## Oreo Mode
 
-**K → Oreo Mode** opens 18 independent switches. **Double Stuffed Maxx** turns on the whole set and is the default in 1.5.0. Choose **Clear all** to build a smaller set. Click **Oreo Mode: On** to pause the theme and keep your selections. Your usual anchor skin, crystal size, sound preference and finisher rotation stay saved.
+**K → Oreo Mode** opens 38 switches across **World** and **Effects**. **Super Duper Double Stuffed Maxx** turns on all 38 and is the default for new installs. If you picked a smaller set in 1.5, the new switches start off. Use **Clear all** to start over or **Oreo Mode: On** to pause the theme without losing your choices.
+
+![Rendered preview of the blue suit in a mint and chocolate world](images/oreo-world.png)
+
+### World
+
+- **Block cookies** scatters eight tiny spinning Oreos when a block breaks. The wafers and filling pick up the material’s texture and biome tint. Explosions can break several nearby blocks at once. There’s a limit of 20 active block bursts to keep big blasts manageable.
+- **Enemy cookies** breaks nearby opponents and hostile mobs into 32 cookies tinted from their visible skin. Your kills burst at the impact of the selected finisher. **Oreo Burst** uses its full 56 cookies in the opponent’s colors. Other nearby deaths get just the small burst. Teammates, invisible enemies and totem saves are skipped. Unreadable textures use fallback colors.
+- **My Oreo suit** changes your body and first-person sleeves locally. **Other players** gives opponents and teammates eight suit variants based on team color or player ID. Armor and names stay visible. Your Minecraft account stays unchanged. The optional [64 × 64 skin PNG](https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-Skin.png) uses the **Classic** arm model. [View the suit](images/oreo-suit.png).
+- Pick separate styles for blocks, plants, liquids, ores, creatures, armor, weapons, items, particles, weather, enchantment glint, menus, HUD icons, paintings, furniture and magic. These use the active pack’s vanilla textures. Fonts, the center of the crosshair, custom mod textures and some shader effects stay as they are. Large or unusual resource packs may keep their own appearance.
+
+![Rendered examples of gold and mint block bursts and blue and red enemy bursts](images/oreo-bursts.png)
+
+### Effects
 
 ![Oreo Mode with five cream levels, golden Oreos, winged cookie totem, wafer hotbar and lunar phases](images/oreo-mode.png)
 
@@ -30,7 +44,9 @@ OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Oppon
 
 ## Auto GG
 
-**K → Auto GG** is separate from Oreo Mode and off by default. Turn it on only where automated chat is allowed. It applies across multiplayer servers and sends the literal message `gg` to the current chat channel when a recognized English result arrives, such as **VICTORY!**, **DEFEAT** or **MATCH OVER**.
+**K → Auto GG** opens separate **Win message** and **Loss message** fields. Toggle it on and choose **Save** to use them. Both start as `gg`. Leave either field blank to skip that result. Each message can be up to 100 characters of plain chat text. Commands are blocked. **Cancel** or **Esc** discards edits.
+
+Auto GG starts off. It sends a real chat message on multiplayer servers, so enable it only where automated chat is allowed. **VICTORY!** and **DEFEAT** can trigger different messages. A generic **MATCH OVER** sends only if both messages are the same. Otherwise the mod waits for a clear result.
 
 The mod checks server titles and non-overlay system messages. It skips normal player chat, kills and deaths. A 20-second cooldown suppresses duplicate results and can also skip very short rematches. Custom server formats may be missed. A server-wide announcement that looks like a personal result can trigger it. **Ctrl + K** pauses Auto GG along with the rest of the mod.
 
@@ -62,7 +78,7 @@ Press **K → Edit rotation → Clear**, check the finishers you want, then pres
 
 ## Updating OreoCraft, CrystalOreo or Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit** or **Restart for 1.5.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.5.0** in the K menu. Your original file name, selected effects and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit** or **Restart for 1.6.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.6.0** in the K menu. Your original file name, selected effects and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with OreoCraft. Keep only one copy. The JARs with older names keep update and download links working. All contain identical code.
 
@@ -81,8 +97,8 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | --- | --- |
 | **K** | Open the effect menu while in a world. |
 | **Ctrl + K** | Turn the entire mod off or back on while playing. |
-| **Oreo Mode** | Pause the theme, select individual effects, clear all or restore Double Stuffed Maxx. |
-| **Auto GG** | Send gg after recognized multiplayer results. Off by default. |
+| **Oreo Mode** | Pause the theme, choose individual effects, clear all or restore Super Duper Double Stuffed Maxx. |
+| **Auto GG** | Set and enable win and loss messages for multiplayer. Off by default. |
 | **Anchor skins** | Pick one of six client-side Respawn Anchor textures or restore Original. The preview buttons change only the gallery. |
 | **Shift + K** | Preview each of the 26 finishers, including those outside your rotation. |
 | **Effect name** then **Preview** | Close the menu and play that scene in front of the camera. |
@@ -91,7 +107,8 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | **My death** | Toggle the camera and animation on your own death screen. |
 | **Duration** | Set the animation length from 100% to 200%. The default is 130% of the original duration. |
 | **Crystals** | Change the visible size of floating End Crystals from 25% to 200%. Default is 100%. This affects all placed crystals on your client. Their bases, beams and hitboxes stay unchanged. |
-| **Reset** | Restore both sliders to their defaults. |
+| **Totem pop size** | Scale the pop from 0% to 100% in 1% steps. Use the arrow keys for fine adjustments. 0% hides the item overlay and Oreo wings. 100% is normal. Totem protection, particles and sounds still work. |
+| **Reset** | Restore the defaults for duration, crystals and totem pop size. |
 | **Kills** | Toggle finishers for defeated opponents. Previews and My death still work. |
 | **FX** | Use smaller effects for close fights or return to full size. |
 | **Sound** | Toggle the local start and impact sounds. They use the Players volume slider. |
@@ -132,6 +149,6 @@ python build.py --test
 
 The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no game classes or assets.
 
-The tests check the Oreo Mode switches, item and HUD selection, match-result detection, duplicate suppression, anchor textures and charge previews, filtering borders, the master switch, saved settings, camera timing and collisions, death-screen transitions, standard and slim skin geometry, kill attribution, shuffled selection, animation geometry and update verification. Live servers differ in how they report kills and match results.
+The tests check all 38 switches, texture routing and transparency, player suit selection, cookie colors and motion, totem size settings, win and loss messages, duplicate suppression, anchors, bypass, saved settings, camera timing and collisions, death-screen transitions, skin geometry, kill attribution, shuffle and update verification. Live servers differ in how they report kills and match results.
 
 Unofficial community mod. Not affiliated with or approved by Mojang or Microsoft.

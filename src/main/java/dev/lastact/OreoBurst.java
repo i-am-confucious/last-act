@@ -88,25 +88,28 @@ final class OreoBurst {
 
     static void cookie(Fx f){
         // Alternating bevels on the dark wafers, a bright cream seam and a stamped center.
+        int[] colors=f.cookieColors;
+        int dark=colors==null?DARK:colors[0],light=colors==null?LIGHT:colors[1],cream=colors==null?CREAM:colors[2];
         for(int i=0;i<SIDES;i++){
             double a=X[i],b=Z[i],c=X[i+1],d=Z[i+1];
             int side=i%2==0?0x211b24:0x442d2a;
+            if(colors!=null)side=i%2==0?dark:mix(dark,light,.62);
             f.face(a,-.385,b,c,-.385,d,c,-.14,d,a,-.14,b,side);
-            f.face(a,-.14,b,c,-.14,d,c,.14,d,a,.14,b,i%3==0?0xd2e4ff:CREAM);
+            f.face(a,-.14,b,c,-.14,d,c,.14,d,a,.14,b,i%3==0?mix(cream,0x87c4ff,.3):cream);
             f.face(a,.14,b,c,.14,d,c,.385,d,a,.385,b,side);
         }
         for(int sign=-1;sign<=1;sign+=2){
             double h=sign*.385;
-            int wafer=sign>0?0x392529:DARK;
+            int wafer=sign>0?(colors==null?0x392529:mix(dark,light,.32)):dark;
             for(int j=1;j<=7;j+=2){
                 f.face(X[0],h,Z[0],X[j],h,Z[j],X[j+1],h,Z[j+1],X[j+2],h,Z[j+2],wafer);
             }
             for(int k=0;k<4;k++){
                 double a=X[k*2],b=Z[k*2],c=X[k*2+2],d=Z[k*2+2];
-                f.tri(.82*a,h,b*.82,.82*c,h,.82*d,.38*(a+c),h+sign*.064,.38*(b+d),LIGHT);
+                f.tri(.82*a,h,b*.82,.82*c,h,.82*d,.38*(a+c),h+sign*.064,.38*(b+d),light);
             }
             double cap=h+sign*.016;
-            f.face(-.31,cap,0,0,cap,-.23,.31,cap,0,0,cap,.23,0x856155);
+            f.face(-.31,cap,0,0,cap,-.23,.31,cap,0,0,cap,.23,colors==null?0x856155:mix(light,cream,.34));
         }
     }
 

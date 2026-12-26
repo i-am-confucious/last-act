@@ -6,6 +6,7 @@
   "client": ["PlayListener", "RenderWorld", "RenderPlayer", "KeyboardHook", "LayerFactory", "PipelineAccess",
              "CrystalModel", "Hud", "CameraAccess", "CameraHook", "DeathBackground", "WindowFocus",
              "AnchorAtlasHook", "SpritePixels", "AnchorItem", "AnchorCharge", "MilkBar",
-             "OreoCrystalHook", "OreoSkyHook", "OreoResources"],
+             "OreoCrystalHook", "OreoSkyHook", "OreoResources", "OreoPlayerHook",
+             "OreoAnimations", "OreoFrames", "OreoSheets", "OreoAtlasAccess", "TotemPop"],
   "injectors": {"defaultRequire": 1}
 }

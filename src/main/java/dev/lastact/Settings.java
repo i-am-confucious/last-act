@@ -16,6 +16,8 @@ final class Settings {
     AnchorSkin anchor=AnchorSkin.ORIGINAL;
     boolean oreoMode=true;
     boolean autoGG=false;
+    String winMessage="gg",lossMessage="gg";
+    int totemPercent=100;
     final EnumSet<Oreo> oreos=EnumSet.allOf(Oreo.class);
     int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
     boolean master=true,focus=true,myDeath=true;
@@ -34,7 +36,14 @@ final class Settings {
                 master=flag("master",true);
                 oreoMode=flag("oreoMode",true);
                 autoGG=flag("autoGG",false);
-                for(Oreo effect:Oreo.values())if(!flag("oreo."+effect.key,true))oreos.remove(effect);
+                winMessage=chat("winMessage");
+                lossMessage=chat("lossMessage");
+                totemPercent=number("totemPercent",100,0,100);
+                // A 1.5 custom subset (including Clear all) stays a subset after upgrading.
+                boolean custom=props.stringPropertyNames().stream()
+                    .anyMatch(k->k.startsWith("oreo.") && !flag(k,true));
+                for(Oreo effect:Oreo.values())
+                    if(!flag("oreo."+effect.key,!custom || effect.ordinal()<Oreo.PER_PAGE))oreos.remove(effect);
                 anchor=AnchorSkin.parse(props.getProperty("anchorSkin"));
                 myDeath=flag("myDeath",true);
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
@@ -61,10 +70,17 @@ final class Settings {
     private boolean flag(String name,boolean fallback){
         return Boolean.parseBoolean(props.getProperty(name,String.valueOf(fallback)));
     }
+    private String chat(String name){
+        String message=AutoGG.clean(props.getProperty(name,"gg"));
+        return message==null?"":message;
+    }
     void save(){
         props.setProperty("anchorSkin",anchor.key);
         props.setProperty("oreoMode",String.valueOf(oreoMode));
         props.setProperty("autoGG",String.valueOf(autoGG));
+        props.setProperty("winMessage",winMessage);
+        props.setProperty("lossMessage",lossMessage);
+        props.setProperty("totemPercent",String.valueOf(totemPercent));
         for(Oreo effect:Oreo.values())props.setProperty("oreo."+effect.key,String.valueOf(oreos.contains(effect)));
         props.setProperty("master",String.valueOf(master));
         props.setProperty("myDeath",String.valueOf(myDeath));

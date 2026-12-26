@@ -11,6 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientWorld.class)
 abstract class AnchorCharge {
+    // Only replace the debris emitted by the break event. Mining, drops and sound stay vanilla.
+    @Inject(method="method_31595",at=@At("HEAD"),cancellable=true,remap=false)
+    private void lastact$break(BlockPos pos,BlockState state,CallbackInfo ci){
+        if(OreoShow.broken((ClientWorld)(Object)this,pos,state))ci.cancel();
+    }
+
     // Fires for a changed state, including locally predicted charges and server corrections.
     @Inject(method="method_16109",at=@At("TAIL"),remap=false)
     private void lastact$charge(BlockPos pos,BlockState oldState,BlockState newState,CallbackInfo ci){

@@ -12,9 +12,24 @@ final class OreoTests {
         var prev=OreoCraft.settings;
         var path=Files.createTempFile("lastact-mode",".properties");
         try{
+            Files.writeString(path,"oreo.sky=false\noreo.charge=true\n");
+            Settings subset=new Settings(path);
+            check(!subset.oreos.contains(Oreo.SKY) && subset.oreos.contains(Oreo.CHARGE)
+                    && subset.oreos.size()==Oreo.PER_PAGE-1,"keep a 1.5 custom subset");
             Files.writeString(path,"anchorSkin=kintsugi\nupdates=false\ncrystalPercent=65\nsound=false\n");
             Settings s=OreoCraft.settings=new Settings(path);
-            check(s.oreoMode && s.oreos.size()==18 && !s.autoGG,"full cosmetic defaults, Auto GG opt-in");
+            check(s.oreoMode && s.oreos.size()==38 && !s.autoGG,"full cosmetic defaults, Auto GG opt-in");
+            check(s.winMessage.equals("gg") && s.lossMessage.equals("gg") && s.totemPercent==100,"upgrade defaults");
+            s.winMessage="gg 10/10 🍪"; s.lossMessage="well played!";
+            for(int size:new int[]{0,1,37,99,100}){
+                s.totemPercent=size;s.save();
+                s=OreoCraft.settings=new Settings(path);
+                check(s.totemPercent==size && OreoCraft.totemScale()==size/100f,"pop scale round trip");
+                check(s.winMessage.equals("gg 10/10 🍪") && s.lossMessage.equals("well played!"),"custom replies");
+                s.master=false;
+                check(OreoCraft.totemScale()==1f,"pop size bypass");
+                s.master=true;
+            }
             OreoCraft.matchResult(null,null,true);
             check(OreoCraft.anchorSkin()==AnchorSkin.STUFFED,"mode overrides anchor texture");
             s.oreoMode=false;
@@ -56,12 +71,32 @@ final class OreoTests {
             check(s.oreos.isEmpty() && s.autoGG,"empty selection persists");
             check(OreoCraft.chooseAnchor(AnchorSkin.STUFFED) && s.anchor==AnchorSkin.KINTSUGI,"retain saved skin");
             check(OreoCraft.chooseAnchor(AnchorSkin.SAKURA) && !Oreo.ANCHOR.on(),"manual skin takes priority");
+            Files.writeString(path,"winMessage=  /say nope\nlossMessage=    \ntotemPercent=-8\n");
+            Settings invalid=new Settings(path);
+            check(invalid.winMessage.isEmpty() && invalid.lossMessage.isEmpty() && invalid.totemPercent==0,"edited properties");
         }finally{
             OreoCraft.settings=prev;
             Files.deleteIfExists(path);
         }
 
         var f=new Fx();
+        int[] red=OreoPalette.from(new int[]{0x0000ff00,0xffe42b13},-1,0);
+        int[] blue=OreoPalette.from(new int[]{0xffeeeeee},0x1458ee,0);
+        check((red[0]>>16)>130 && (blue[0]&255)>130,"visible pixels and block tint");
+        check(java.util.Arrays.equals(red,OreoPalette.from(null,-1,0xe42b13)),"fallback color");
+        for(boolean enemy:new boolean[]{true,false}){
+            for(int frame=0;frame<=120;frame++){
+                f.reset();
+                OreoFragments.burst(f,frame/120.,138,enemy?blue:red,enemy);
+                check(f.count<=(enemy?1248:312) && (frame!=120 || f.count==0),"burst budget and expiration");
+                if(frame==0)check(f.count==38*(enemy?32:8),"sandwich count before the trails appear");
+                for(int p=0;p<f.count*12;p++)check(Float.isFinite(f.xyz[p]),"finite fragment mesh");
+            }
+        }
+        f.reset(); f.cookieColors=red;
+        OreoBurst.draw(f,.46);
+        check(java.util.Arrays.stream(f.colors,0,f.count).anyMatch(c->(c&0xffffff)==red[0]),"finisher uses victim colors");
+        f.reset(); check(f.cookieColors==null,"no tint on the next preview");
         for(int frame=0;frame<=120;frame++){
             double t=frame/120.;
             f.reset();
@@ -73,6 +108,6 @@ final class OreoTests {
             check(f.count<5200 && (frame!=120 || f.count==0),"effects finish and stay bounded");
             for(int p=0;p<f.count*12;p++)check(Float.isFinite(f.xyz[p]),"finite mesh");
         }
-        System.out.println("All 18 Oreo switches, item and HUD routing, mode persistence, Auto GG opt-in and 968 effect frames passed.");
+        System.out.println("All 38 Oreo switches, item and HUD routing, saved replies, pop size and palette bursts passed.");
     }
 }

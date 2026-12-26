@@ -7,6 +7,9 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.KeyInput;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
@@ -18,6 +21,10 @@ final class Panel extends Screen {
     private int charge=-1;
     private boolean anchorError;
     private boolean oreoPage;
+    private boolean worldPage=true;
+    private boolean ggPage, ggOn;
+    private String winDraft, lossDraft;
+    private ButtonWidget ggSave;
     private ButtonWidget check;
     Panel(Settings settings){super(Text.literal("OreoCraft"));s=settings;}
     @Override public boolean shouldPause(){return false;}
@@ -33,6 +40,7 @@ final class Panel extends Screen {
     void toggleMaster(){
         charge=-1;
         oreoPage=false;
+        ggPage=false;
         OreoCraft.setMaster(!s.master);
         clearAndInit();
     }
@@ -43,10 +51,38 @@ final class Panel extends Screen {
     }
     private void cancelEdit(){draft=null;clearAndInit();}
     @Override public void close(){
-        if(oreoPage){oreoPage=false;clearAndInit();}
+        if(ggPage){ggPage=false;clearAndInit();}
+        else if(oreoPage){oreoPage=false;clearAndInit();}
         else if(charge>=0){charge=-1;clearAndInit();}
         else if(s.master && draft!=null)cancelEdit();
         else super.close();
+    }
+    boolean editingChat(){return ggPage;}
+    private void editChat(){
+        winDraft=s.winMessage; lossDraft=s.lossMessage;
+        ggOn=s.autoGG; ggPage=true;
+        clearAndInit();
+    }
+    private void chatField(int at,String label,String initial,java.util.function.Consumer<String> changed){
+        var field=addDrawableChild(new TextFieldWidget(textRenderer,x+9,top+at,w-18,19,Text.literal(label)));
+        field.setMaxLength(100);
+        field.setPlaceholder(Text.literal("Don't send"));
+        field.setText(initial);
+        field.setChangedListener(changed);
+    }
+    private void chatControls(){
+        w=Math.min(width-14,360);
+        x=(width-w)/2; top=(height-190)/2;
+        button(x+w-70,top+6,62,on(ggOn),()->{ggOn=!ggOn;clearAndInit();});
+        chatField(44,"Win message",winDraft,v->winDraft=v);
+        chatField(86,"Loss message",lossDraft,v->lossDraft=v);
+        button(x+8,top+163,w/2-10,"Cancel",this::close);
+        ggSave=button(x+w/2+2,top+163,w/2-10,"Save",()->{
+            String win=AutoGG.clean(winDraft),loss=AutoGG.clean(lossDraft);
+            if(win==null || loss==null)return;
+            s.winMessage=win;s.lossMessage=loss;s.autoGG=ggOn;
+            s.save();close();
+        });
     }
     private void anchorControls(){
         AnchorIcons.prepare(client.getTextureManager());
@@ -78,25 +114,31 @@ final class Panel extends Screen {
     private void oreoControls(){
         w=Math.min(width-14,420)/2*2;
         x=(width-w)/2; top=(height-226)/2;
-        button(x+1,top+1,99,"Oreo Mode: "+on(s.oreoMode),()->{s.oreoMode=!s.oreoMode;saveOreo();})
+        button(x+1,top+1,86,"Oreo Mode: "+on(s.oreoMode),()->{s.oreoMode=!s.oreoMode;saveOreo();})
             .setTooltip(Tooltip.of(Text.literal("Pause or resume only these effects. Your selections stay saved.")));
-        button(x+w-180,top+1,121,"Double Stuffed Maxx",()->{
+        button(x+89,top+1,w-90,"Super Duper Double Stuffed Maxx",()->{
             s.oreoMode=true;
             s.oreos.addAll(java.util.EnumSet.allOf(Oreo.class));
             saveOreo();
         }).setTooltip(Tooltip.of(Text.literal("Turn on Oreo Mode with every effect selected.")));
-        button(x+w-57,top+1,56,"Clear all",()->{s.oreos.clear();saveOreo();})
+        button(x+w-111,top+204,55,"Clear all",()->{s.oreos.clear();saveOreo();})
             .setTooltip(Tooltip.of(Text.literal("Clear the list, then turn on only what you want.")));
         for(Oreo effect:Oreo.values()){
-            int i=effect.ordinal();
+            int i=effect.ordinal()-(worldPage?Oreo.PER_PAGE:0);
+            if(i<0 || (!worldPage && i>=Oreo.PER_PAGE))continue;
             boolean checked=s.oreos.contains(effect);
-            var choice=button(x+1+(i%2)*w/2,top+23+(i/2)*20,w/2-2,
+            var choice=button(x+1+(i%2)*w/2,top+23+(i/2)*(worldPage?18:20),w/2-2,
                     (checked?"§b✓  ":"§7")+effect.title,()->{
                 if(!s.oreos.remove(effect))s.oreos.add(effect);
                 saveOreo();
             });
+            if(worldPage)choice.setHeight(17);
             choice.setTooltip(Tooltip.of(Text.literal(effect.hint)));
         }
+        button(x+1,top+204,66,worldPage?"§bWorld":"World",()->{worldPage=true;clearAndInit();})
+            .setTooltip(Tooltip.of(Text.literal("Player skins, mobs, blocks and textures.")));
+        button(x+69,top+204,58,!worldPage?"§bEffects":"Effects",()->{worldPage=false;clearAndInit();})
+            .setTooltip(Tooltip.of(Text.literal("Anchors, crystals, finishers, golden Oreos and HUD effects.")));
         button(x+w-54,top+204,53,"Back",this::close);
     }
     private final class AnchorButton extends ButtonWidget {
@@ -141,6 +183,7 @@ final class Panel extends Screen {
             return;
         }
         if(charge>=0){anchorControls();return;}
+        if(ggPage){chatControls();return;}
         if(oreoPage){oreoControls();return;}
         w=Math.min(width-14,544)/4*4;
         boolean wide=w>=485 && height>=260;
@@ -149,7 +192,7 @@ final class Panel extends Screen {
         int extra=wide?20:0;
         pages=(Scenes.NAMES.length+count-1)/count;
         if(page<0 || page>=pages)page=s.selected/count;
-        x=(width-w)/2; top=(height-226-extra)/2; y=top+extra;
+        x=(width-w)/2; top=(height-234-extra)/2; y=top+extra;
         if(pages>1){
             button(x+w-76,top+1,20,"<",()->{page=(page+pages-1)%pages; clearAndInit();});
             button(x+w-21,top+1,20,">",()->{page=(page+1)%pages; clearAndInit();});
@@ -187,19 +230,21 @@ final class Panel extends Screen {
             refresh();
         });
         control(3,1,"Kills: "+on(s.enabled),"Play effects on player kills. Previews work either way.",()->{s.enabled=!s.enabled;refresh();});
-        int half=(w-122)/2;
+        int half=(w-114)/2;
         addDrawableChild(new Percent(x+1,y+173,half-2,"Crystals",25,200,s.crystalPercent,
             v->s.crystalPercent=v,"Scale the floating part of all End Crystals. Hitboxes stay the same."));
         addDrawableChild(new Percent(x+half+1,y+173,half-2,"Duration",100,200,s.lengthPercent,
             v->s.lengthPercent=v,"100% is the original speed. Higher values give you more time to watch."));
-        button(x+2*half+1,y+173,46,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;refresh();})
-            .setTooltip(Tooltip.of(Text.literal("Reset both sliders.")));
-        button(x+w-73,y+173,72,"Anchor skins",()->{charge=4;anchorError=false;clearAndInit();})
+        addDrawableChild(new Percent(x+2*half+1,y+173,w-2*half-2,"Totem pop size",0,100,s.totemPercent,
+            v->s.totemPercent=v,"0% hides the pop. 100% is normal size. Use the arrow keys for 1% steps."));
+        button(x+75,y+195,38,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;s.totemPercent=100;refresh();})
+            .setTooltip(Tooltip.of(Text.literal("Reset all three sliders.")));
+        button(x+1,y+195,72,"Anchor skins",()->{charge=4;anchorError=false;clearAndInit();})
             .setTooltip(Tooltip.of(Text.literal("Respawn Anchor appearance on this client. Current skin: "+OreoCraft.anchorSkin().title)));
-        button(x+w-196,y+199,79,"Auto GG: "+on(s.autoGG),()->{s.autoGG=!s.autoGG;refresh();})
-            .setTooltip(Tooltip.of(Text.literal("Send gg to multiplayer chat once when a server announces a match result. Applies on all servers. Check your server's rules.")));
-        button(x+w-47,y+199,46,"Done",this::close);
-        check=button(x+w-115,y+199,66,"Check now",OreoCraft::checkNow);
+        button(x+115,y+195,w-226,"Auto GG: "+on(s.autoGG),this::editChat)
+            .setTooltip(Tooltip.of(Text.literal("Set win and loss messages for multiplayer chat. Check your server's rules.")));
+        button(x+w-43,y+195,42,"Done",this::close);
+        check=button(x+w-109,y+195,64,"Check now",OreoCraft::checkNow);
         check.active=OreoCraft.canCheck();
         check.setTooltip(Tooltip.of(Text.literal("With Updates on, check GitHub now and install a verified update on exit.")));
     }
@@ -214,13 +259,26 @@ final class Panel extends Screen {
             setTooltip(Tooltip.of(Text.literal(hint)));
             updateMessage();
         }
-        private int percent(){return min+5*(int)Math.round(value*(max-min)/5);}
+        private int percent(){
+            int step=min==0?1:5;
+            return min+step*(int)Math.round(value*(max-min)/step);
+        }
+        @Override protected void setValue(double v){
+            super.setValue(min==0?Math.round(v*100)/100.0:v);
+        }
+        @Override public boolean keyPressed(KeyInput key){
+            if(min==0 && sliderFocused && (key.key()==GLFW.GLFW_KEY_LEFT || key.key()==GLFW.GLFW_KEY_RIGHT)){
+                setValue((percent()+(key.key()==GLFW.GLFW_KEY_LEFT?-1:1))/100.0);
+                return true;
+            }
+            return super.keyPressed(key);
+        }
         @Override protected void updateMessage(){setMessage(Text.literal(name+" "+percent()+"%"));}
         @Override protected void applyValue(){set.accept(percent());}
     }
     @Override public void removed(){s.save(); super.removed();}
     @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
-        int bottom=!s.master?top+72:charge>=0?top+222:oreoPage?top+226:y+(draft==null?226:187);
+        int bottom=!s.master?top+72:charge>=0?top+222:oreoPage?top+226:ggPage?top+190:y+(draft==null?234:187);
         g.fill(x-4,top-3,x+w+4,bottom,0xe2111323);
         g.fill(x-4,top-3,x+w+4,top-1,0xff83ece7);
         if(!s.master){
@@ -230,12 +288,23 @@ final class Panel extends Screen {
             super.render(g,mouseX,mouseY,delta);
             return;
         }
+        if(ggPage){
+            ggSave.active=AutoGG.clean(winDraft)!=null && AutoGG.clean(lossDraft)!=null;
+            g.drawTextWithShadow(textRenderer,"Auto GG",x+8,top+11,0xff93fdf2);
+            g.drawTextWithShadow(textRenderer,"Win message",x+8,top+31,0xffecf7ff);
+            g.drawTextWithShadow(textRenderer,"Loss message",x+8,top+73,0xffecf7ff);
+            g.drawTextWithShadow(textRenderer,"Sends in multiplayer chat on all servers.",x+8,top+114,0xffc9d7e6);
+            g.drawTextWithShadow(textRenderer,"Leave a message blank to skip that result.",x+8,top+128,0xffc9d7e6);
+            String note=ggSave.active?"Use the same message for generic endings.":"Use plain text without commands or formatting.";
+            g.drawTextWithShadow(textRenderer,note,x+8,top+142,ggSave.active?0xff99aabd:0xffffc26b);
+            super.render(g,mouseX,mouseY,delta);
+            return;
+        }
         if(oreoPage){
             boolean failed=anchorError || (Oreo.ANCHOR.on() && AnchorAtlas.itemKey()!=AnchorSkin.STUFFED);
-            String count=s.oreos.size()+" / "+Oreo.values().length+" selected";
-            String label=!s.saved?"Could not save settings":failed?"Anchor skin unavailable":!s.oreoMode?
-                "Paused · "+count:!s.sound && Oreo.SOUND.on()?count+" · Sound muted":count;
-            g.drawTextWithShadow(textRenderer,label,x+5,top+210,failed||!s.saved?0xffffc26b:0xffc9d7e6);
+            String count=s.oreos.size()+" / "+Oreo.values().length;
+            String label=!s.saved?"Save failed":failed?"Skin error":!s.oreoMode?"Paused":count;
+            g.drawCenteredTextWithShadow(textRenderer,label,x+w/2+8,top+210,failed||!s.saved?0xffffc26b:0xffc9d7e6);
             super.render(g,mouseX,mouseY,delta);
             return;
         }
@@ -272,9 +341,10 @@ final class Panel extends Screen {
         }
         String hint=s.shuffle?"Shuffle · "+s.rotation.cardinality()+" in rotation":"Pinned for every kill";
         if(titleSpace<40)hint="v"+OreoCraft.version+" · "+hint;
-        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(hint,w-202),x+3,y+198,0xffc9d7e6);
         String status=s.saved?OreoCraft.statusText():"Could not save config/lastact.properties";
-        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-202),x+3,y+211,0xff99aabd);
+        if(textRenderer.getWidth(status)+textRenderer.getWidth(hint)+16<=w)
+            g.drawTextWithShadow(textRenderer,hint,x+w-3-textRenderer.getWidth(hint),y+220,0xffc9d7e6);
+        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-6),x+3,y+220,0xff99aabd);
         super.render(g,mouseX,mouseY,delta);
     }
 }

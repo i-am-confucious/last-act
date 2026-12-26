@@ -16,6 +16,7 @@ final class Fx {
     int count;
     float[] xyz = new float[12*2048];
     int[] colors = new int[2048];
+    int[] cookieColors;
     boolean useSkin, slim;
     final BitSet textured = new BitSet();
     float[] uv = new float[8*2048];
@@ -26,6 +27,7 @@ final class Fx {
         level=count=0;
         alpha[0]=1;
         useSkin=slim=false;
+        cookieColors=null;
         textured.clear();
     }
     void push(){mat.pushMatrix(); alpha[level+1]=alpha[level]; ++level;}

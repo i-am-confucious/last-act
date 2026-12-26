@@ -7,6 +7,10 @@ import net.minecraft.block.RespawnAnchorBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -19,6 +23,12 @@ import static net.minecraft.sound.SoundEvents.*;
 public final class OreoShow {
     private record Pop(BlockPos at,int charge,long start){}
     private record Particle(Vec3d pos,int seed,long start){}
+    private record Burst(Vec3d pos,int seed,long start,int[] palette,double scale,LivingEntity victim){}
+    private record Removal(BlockPos pos,BlockState state,long time){}
+    private static final ArrayList<Burst> blocks=new ArrayList<>(),enemies=new ArrayList<>();
+    private static final ArrayList<Removal> removals=new ArrayList<>();
+    private static final ArrayList<Particle> explosions=new ArrayList<>();
+    private static final double BLOCK_TIME=.65,ENEMY_TIME=1.30;
     private static final ArrayList<Pop> pops=new ArrayList<>();
     private static final ArrayList<Particle> steps=new ArrayList<>(),blasts=new ArrayList<>();
     private static long hit,totem,stepTime;
@@ -29,6 +39,7 @@ public final class OreoShow {
 
     static void clear(){
         pops.clear(); steps.clear(); blasts.clear();
+        blocks.clear(); enemies.clear(); removals.clear(); explosions.clear();
         lastStep=null;
         hit=totem=stepTime=0;
     }
@@ -39,6 +50,20 @@ public final class OreoShow {
     }
 
     public static void changed(ClientWorld world,BlockPos pos,BlockState before,BlockState after){
+        // Blast block updates can arrive on either side of their explosion packet.
+        if(Oreo.BREAKS.on() && after.isAir() && !before.isAir() && before.hasBlockBreakParticles()
+                && before.getRenderType()!=net.minecraft.block.BlockRenderType.INVISIBLE){
+            MinecraftClient mc=OreoCraft.game();
+            if(mc.world==world && mc.player!=null && mc.player.getEntityPos().squaredDistanceTo(pos.toCenterPos())<=24*24){
+                long now=System.nanoTime();
+                if(removals.size()>=64)removals.removeFirst();
+                removals.add(new Removal(pos.toImmutable(),before,now));
+                for(var blast:explosions)if(age(now,blast.start)<.23 && blast.pos.squaredDistanceTo(pos.toCenterPos())<64){
+                    broken(world,pos,before);
+                    break;
+                }
+            }
+        }
         if(!before.isOf(Blocks.RESPAWN_ANCHOR) || !(Oreo.CHARGE.on() || sound()))return;
         MinecraftClient mc=OreoCraft.game();
         if(mc.world!=world || mc.player==null)return;
@@ -57,6 +82,34 @@ public final class OreoShow {
             if(charges==4)crunch(mc,p);
         }
     }
+    public static boolean broken(ClientWorld world,BlockPos pos,BlockState state){
+        if(!Oreo.BREAKS.on() || state.isAir()
+                || state.getRenderType()==net.minecraft.block.BlockRenderType.INVISIBLE)return false;
+        MinecraftClient mc=OreoCraft.game();
+        Vec3d p=pos.toCenterPos();
+        if(mc.world!=world || mc.player==null || mc.player.getEntityPos().squaredDistanceTo(p)>32*32)return false;
+        long now=System.nanoTime();
+        for(var b:blocks)if(b.pos.equals(p) && age(now,b.start)<.23)return true;
+        if(blocks.size()>=20){
+            if(age(now,blocks.getFirst().start)<.10)return false;
+            blocks.removeFirst();
+        }
+        blocks.add(new Burst(p,++sequence,now,OreoPalette.block(mc,pos,state),1,null));
+        return true;
+    }
+    static boolean enemy(MinecraftClient mc,LivingEntity e){
+        return Oreo.DEATHS.on() && e!=mc.player && !e.isInvisibleTo(mc.player) && !mc.player.isTeammate(e)
+            && (e instanceof PlayerEntity || e instanceof Monster || e instanceof MobEntity m && m.isAttacking())
+            && mc.player.squaredDistanceTo(e)<=32*32;
+    }
+    static void scatter(LivingEntity e,Vec3d pos,double scale,int[] palette){
+        if(enemies.size()>=6)enemies.removeFirst();
+        enemies.add(new Burst(pos,++sequence,System.nanoTime(),palette,scale,e));
+    }
+    static boolean replaced(LivingEntity e){
+        for(int i=0;i<enemies.size();i++)if(enemies.get(i).victim==e)return true;
+        return false;
+    }
     private static boolean sound(){return Oreo.SOUND.on() && OreoCraft.settings.sound;}
     static void crunch(MinecraftClient mc,Vec3d pos){
         if(!sound())return;
@@ -65,18 +118,31 @@ public final class OreoShow {
     }
     static void hit(){hit=System.nanoTime();}
     static void totem(MinecraftClient mc){
-        if(Oreo.TOTEM.on())totem=System.nanoTime();
+        if(Oreo.TOTEM.on() && OreoCraft.totemScale()>0)totem=System.nanoTime();
         crunch(mc,mc.player.getEntityPos());
     }
     public static void blast(Vec3d center){
-        if(!Oreo.BLAST.on())return;
+        if(!Oreo.BLAST.on() && !Oreo.BREAKS.on())return;
         MinecraftClient mc=OreoCraft.game();
-        if(mc.player==null || mc.player.getEntityPos().squaredDistanceTo(center)>18*18)return;
+        if(mc.player==null || mc.world==null)return;
+        double d=mc.player.getEntityPos().squaredDistanceTo(center);
+        if(Oreo.BREAKS.on() && d<=24*24){
+            long now=System.nanoTime();
+            if(explosions.size()>=4)explosions.removeFirst();
+            explosions.add(new Particle(center,0,now));
+            for(var r:removals)if(age(now,r.time)<.23 && center.squaredDistanceTo(r.pos.toCenterPos())<64)
+                broken(mc.world,r.pos,r.state);
+        }
+        if(!Oreo.BLAST.on() || d>18*18)return;
         if(blasts.size()>=3)blasts.removeFirst();
         blasts.add(new Particle(center,++sequence,System.nanoTime()));
     }
 
     static boolean frame(MinecraftClient mc,long now){
+        while(!blocks.isEmpty() && age(now,blocks.getFirst().start)>=BLOCK_TIME)blocks.removeFirst();
+        while(!enemies.isEmpty() && age(now,enemies.getFirst().start)>=ENEMY_TIME)enemies.removeFirst();
+        while(!removals.isEmpty() && age(now,removals.getFirst().time)>=.23)removals.removeFirst();
+        while(!explosions.isEmpty() && age(now,explosions.getFirst().start)>=.23)explosions.removeFirst();
         while(!pops.isEmpty() && age(now,pops.getFirst().start)>=POP)pops.removeFirst();
         while(!blasts.isEmpty() && age(now,blasts.getFirst().start)>=BLAST)blasts.removeFirst();
         while(!steps.isEmpty() && age(now,steps.getFirst().start)>=STEP)steps.removeFirst();
@@ -92,11 +158,25 @@ public final class OreoShow {
                 lastStep=here;
             }
         }else lastStep=null;
-        if(totem!=0 && (age(now,totem)>=WINGS || !player.isAlive()))totem=0;
-        return !pops.isEmpty() || !blasts.isEmpty() || !steps.isEmpty() ||
+        if(totem!=0 && (age(now,totem)>=WINGS || !player.isAlive() || OreoCraft.totemScale()==0))totem=0;
+        return !blocks.isEmpty() || !enemies.isEmpty() || !pops.isEmpty() || !blasts.isEmpty() || !steps.isEmpty() ||
                 (totem!=0 && mc.gameRenderer.getCamera().isThirdPerson());
     }
+    private static void fragments(ArrayList<Burst> events,Fx f,Vec3d camera,long now,boolean enemy){
+        for(int i=0;i<events.size();i++){
+            var b=events.get(i);
+            double x=b.pos.x-camera.x,z=b.pos.z-camera.z;
+            f.push();
+            f.move(x,b.pos.y-camera.y,z);
+            f.ry(atan2(-x,-z));
+            f.scale(b.scale);
+            OreoFragments.burst(f,age(now,b.start)/(enemy?ENEMY_TIME:BLOCK_TIME),b.seed,b.palette,enemy);
+            f.pop();
+        }
+    }
     static void draw(MinecraftClient mc,Fx f,Vec3d camera,long now){
+        fragments(blocks,f,camera,now,false);
+        fragments(enemies,f,camera,now,true);
         for(int i=0;i<pops.size();i++){
             Pop pop=pops.get(i);
             BlockPos pos=pop.at;
@@ -127,6 +207,9 @@ public final class OreoShow {
             f.push();
             f.move(here.x-camera.x,here.y-camera.y,here.z-camera.z);
             f.ry(-toRadians(mc.player.bodyYaw));
+            f.move(0,1.25,0);
+            f.scale(OreoCraft.totemScale());
+            f.move(0,-1.25,0);
             OreoFx.totem(f,age(now,totem)/WINGS);
             f.pop();
         }
