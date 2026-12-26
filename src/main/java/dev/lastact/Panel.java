@@ -15,6 +15,8 @@ final class Panel extends Screen {
     private final Settings s;
     private int x,y,w,top,page=-1,pages;
     private BitSet draft;
+    private int charge=-1;
+    private boolean anchorError;
     private ButtonWidget check;
     Panel(Settings settings){super(Text.literal("OreoCraft"));s=settings;}
     @Override public boolean shouldPause(){return false;}
@@ -28,6 +30,7 @@ final class Panel extends Screen {
     }
     private void refresh(){s.save();clearAndInit();}
     void toggleMaster(){
+        charge=-1;
         OreoCraft.setMaster(!s.master);
         clearAndInit();
     }
@@ -38,8 +41,47 @@ final class Panel extends Screen {
     }
     private void cancelEdit(){draft=null;clearAndInit();}
     @Override public void close(){
-        if(s.master && draft!=null)cancelEdit();
+        if(charge>=0){charge=-1;clearAndInit();}
+        else if(s.master && draft!=null)cancelEdit();
         else super.close();
+    }
+    private void anchorControls(){
+        AnchorIcons.prepare(client.getTextureManager());
+        w=Math.min(width-14,444)/3*3;
+        x=(width-w)/2; top=(height-222)/2;
+        for(int i=0;i<=4;i++){
+            int value=i;
+            button(x+w-108+i*22,top+1,20,(charge==i?"§b":"")+i,()->{charge=value;clearAndInit();});
+        }
+        for(AnchorSkin skin:AnchorSkin.values()){
+            if(skin==AnchorSkin.ORIGINAL)continue;
+            int index=skin.ordinal()-1;
+            addDrawableChild(new AnchorButton(x+index%3*w/3+2,top+24+index/3*86,w/3-4,skin));
+        }
+        button(x+1,top+199,73,s.anchor==AnchorSkin.ORIGINAL?"§bOriginal":"Original",()->pick(AnchorSkin.ORIGINAL))
+            .setTooltip(Tooltip.of(Text.literal("Restore the anchor from your current resource pack.")));
+        button(x+w-55,top+199,54,"Back",this::close);
+    }
+    private void pick(AnchorSkin skin){
+        anchorError=!OreoCraft.chooseAnchor(skin);
+        clearAndInit();
+    }
+    private final class AnchorButton extends ButtonWidget {
+        final AnchorSkin skin;
+        AnchorButton(int x,int y,int width,AnchorSkin skin){
+            super(x,y,width,83,net.minecraft.text.Text.literal(skin.title),b->Panel.this.pick(skin),DEFAULT_NARRATION_SUPPLIER);
+            this.skin=skin;
+        }
+        @Override protected void drawIcon(DrawContext g,int mouseX,int mouseY,float delta){
+            boolean applied=skin==AnchorAtlas.itemKey();
+            int left=getX(),top=getY(),center=left+getWidth()/2;
+            int border=isSelected()?0xfff6fbff:applied?0xff83ece7:0xff3e475c;
+            g.fill(left,top,left+getWidth(),top+getHeight(),border);
+            g.fill(left+1,top+1,left+getWidth()-1,top+getHeight()-1,applied?0xff1c3c45:isSelected()?0xff283147:0xff191e30);
+            AnchorIcons.draw(g,skin,charge,center-32,top+3);
+            g.drawCenteredTextWithShadow(textRenderer,skin.title,center,top+69,applied?0xff93fdf2:0xffedf4fb);
+            if(applied)g.drawTextWithShadow(textRenderer,"✓",left+5,top+5,0xff93fdf2);
+        }
     }
     private void rotationControls(){
         control(0,0,"Select all","Include every finisher.",()->{draft=Rotation.all();clearAndInit();});
@@ -65,6 +107,7 @@ final class Panel extends Screen {
             button(x+w-71,top+44,63,"Done",this::close);
             return;
         }
+        if(charge>=0){anchorControls();return;}
         w=Math.min(width-14,544)/4*4;
         boolean wide=w>=485 && height>=260;
         int cols=wide?5:3;
@@ -108,13 +151,15 @@ final class Panel extends Screen {
             refresh();
         });
         control(3,1,"Kills: "+on(s.enabled),"Play effects on player kills. Previews work either way.",()->{s.enabled=!s.enabled;refresh();});
-        int half=(w-48)/2;
+        int half=(w-122)/2;
         addDrawableChild(new Percent(x+1,y+173,half-2,"Crystals",25,200,s.crystalPercent,
             v->s.crystalPercent=v,"Scale the floating part of all End Crystals. Hitboxes stay the same."));
         addDrawableChild(new Percent(x+half+1,y+173,half-2,"Duration",100,200,s.lengthPercent,
             v->s.lengthPercent=v,"100% is the original speed. Higher values give you more time to watch."));
         button(x+2*half+1,y+173,46,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Reset both sliders.")));
+        button(x+w-73,y+173,72,"Anchor skins",()->{charge=4;anchorError=false;clearAndInit();})
+            .setTooltip(Tooltip.of(Text.literal("Respawn Anchor appearance on this client. Current skin: "+s.anchor.title)));
         button(x+w-47,y+199,46,"Done",this::close);
         check=button(x+w-115,y+199,66,"Check now",OreoCraft::checkNow);
         check.active=OreoCraft.canCheck();
@@ -137,13 +182,22 @@ final class Panel extends Screen {
     }
     @Override public void removed(){s.save(); super.removed();}
     @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
-        int bottom=s.master?y+(draft==null?226:187):top+72;
+        int bottom=!s.master?top+72:charge>=0?top+222:y+(draft==null?226:187);
         g.fill(x-4,top-3,x+w+4,bottom,0xe2111323);
         g.fill(x-4,top-3,x+w+4,top-1,0xff83ece7);
         if(!s.master){
             g.drawCenteredTextWithShadow(textRenderer,"OreoCraft "+OreoCraft.version+" is off",width/2,top+9,0xff93fdf2);
             String message=s.saved?shortcut()+" turns it back on.":"Could not save config/lastact.properties";
             g.drawCenteredTextWithShadow(textRenderer,message,width/2,top+26,s.saved?0xffc9d7e6:0xffffc26b);
+            super.render(g,mouseX,mouseY,delta);
+            return;
+        }
+        if(charge>=0){
+            g.drawTextWithShadow(textRenderer,"Anchor skins",x+3,top+7,0xff93fdf2);
+            g.drawTextWithShadow(textRenderer,"Preview charge",x+w-116-textRenderer.getWidth("Preview charge"),top+7,0xffc9d7e6);
+            boolean failed=anchorError || (s.anchor!=AnchorSkin.ORIGINAL && AnchorAtlas.itemKey()!=s.anchor);
+            String label=failed?"Skin unavailable":!s.saved?"Could not save settings":"Selected: "+s.anchor.title;
+            g.drawCenteredTextWithShadow(textRenderer,label,width/2+9,top+205,failed||!s.saved?0xffffc26b:0xffc9d7e6);
             super.render(g,mouseX,mouseY,delta);
             return;
         }

@@ -7,10 +7,19 @@
 <p align="center">
   <strong><a href="https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-1.21.11.jar">Download OreoCraft for Java 1.21.11</a></strong>
   · <a href="https://github.com/i-am-confucious/last-act/releases/latest">Release notes</a>
+  · <a href="images/anchors.png">Anchor skins</a>
   · <a href="images/gallery.png">All 26 effects</a>
 </p>
 
 OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Opponents become glowing figures. Your own animation uses your current skin. Only you see and hear the effects. The mod runs on the client, sends no gameplay packets and requires no server installation.
+
+## Choose a Respawn Anchor skin
+
+Press **K → Anchor skins** and click a block to apply it. The selection is saved automatically. Use **0–4** to preview each charge level. Four small marks on the sides show the actual charge in game.
+
+The skin changes how all Respawn Anchors look on your client, including the ones in your hand and hotbar. Choose **Original** to restore your current resource pack. This is the default. Custom models that replace the standard anchor textures may keep their own appearance.
+
+![Black Ice, Verdigris, Kintsugi, Sakura, Moonstone and Cookies & Cream with zero to four charges](images/anchors.png)
 
 ## Watch your own finisher
 
@@ -22,7 +31,7 @@ To burst into cookies, select **Oreo Burst** and switch **Shuffle** to **Pinned*
 
 Press **Ctrl + K** to turn OreoCraft off immediately. Press it again to restore your settings. You can also press **K** and click **Mod: On** or **Turn mod on**. The switch stays where you left it after restarting Minecraft.
 
-Off stops active finishers and their sounds, restores the normal camera, crosshair and crystal size, and hides update notices. New checks wait until you turn it back on. An update already in progress can finish and install on exit. For a startup conflict, close Minecraft and move the JAR out of `mods`. Fabric still loads the mod when the switch is off.
+Off stops active finishers and their sounds, restores the normal camera, crosshair, anchor textures and crystal size, and hides update notices. New checks wait until you turn it back on. An update already in progress can finish and install on exit. For a startup conflict, close Minecraft and move the JAR out of `mods`. Fabric still loads the mod when the switch is off.
 
 ## Choose a rotation
 
@@ -32,7 +41,7 @@ Press **K → Edit rotation → Clear**, check the finishers you want, then pres
 
 ## Updating OreoCraft, CrystalOreo or Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit**, quit Minecraft completely, wait a few seconds and reopen it. Look for **OreoCraft 1.3.0** in the K menu. Your original file name, selected effects and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit** or **Restart for 1.4.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **OreoCraft 1.4.0** in the K menu. Your original file name, selected effects and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with OreoCraft. Keep only one copy. The JARs with older names keep update and download links working. All contain identical code.
 
@@ -51,6 +60,7 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | --- | --- |
 | **K** | Open the effect menu while in a world. |
 | **Ctrl + K** | Turn the entire mod off or back on while playing. |
+| **Anchor skins** | Pick one of six client-side Respawn Anchor textures or restore Original. The preview buttons change only the gallery. |
 | **Shift + K** | Preview each of the 26 finishers, including those outside your rotation. |
 | **Effect name** then **Preview** | Close the menu and play that scene in front of the camera. |
 | **Shuffle / Pinned** | Shuffle the checked scenes without repeats, or pin one finisher without losing your custom list. |
@@ -99,6 +109,6 @@ python build.py --test
 
 The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no game classes or assets.
 
-The tests check the master switch, saved settings, camera timing and collisions, death-screen transitions, standard and slim skin geometry, kill attribution, shuffled selection, animation geometry and update verification. A live server test is still needed for each server's kill reporting.
+The tests check anchor textures and charge previews, filtering borders, the master switch, saved settings, camera timing and collisions, death-screen transitions, standard and slim skin geometry, kill attribution, shuffled selection, animation geometry and update verification. A live server test is still needed for each server's kill reporting.
 
 Unofficial community mod. Not affiliated with or approved by Mojang or Microsoft.

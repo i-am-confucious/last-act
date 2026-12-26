@@ -52,6 +52,7 @@ public final class OreoCraft implements ClientModInitializer {
 
     @Override public void onInitializeClient(){
         settings=new Settings();
+        AnchorAtlas.apply(anchorSkin());
         var container=FabricLoader.getInstance().getModContainer("lastact").orElseThrow();
         version=container.getMetadata().getVersion().getFriendlyString();
         showVersion=settings.changedVersion(version);
@@ -60,9 +61,17 @@ public final class OreoCraft implements ClientModInitializer {
         if(settings.updates)requestCheck();
     }
     private static boolean active(){return settings!=null && settings.master;}
+    static AnchorSkin anchorSkin(){return active()?settings.anchor:AnchorSkin.ORIGINAL;}
+    static boolean chooseAnchor(AnchorSkin skin){
+        if(!active() || !AnchorAtlas.apply(skin))return false;
+        settings.anchor=skin;
+        settings.save();
+        return true;
+    }
     static void setMaster(boolean on){
         if(settings.master==on)return;
         settings.master=on;
+        AnchorAtlas.apply(anchorSkin());
         if(!on){
             clearPlayback();
             showVersion=false;

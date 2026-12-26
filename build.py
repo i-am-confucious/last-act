@@ -89,6 +89,7 @@ def main():
                 run('java','-cp',testcp,'dev.lastact.update.UpdateTests')
             if args.gallery:
                 run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.Preview',BUILD/'gallery')
+                run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.AnchorGallery',BUILD/'gallery/anchors.png')
         # Injection selectors and accessors already use runtime intermediary IDs.
         out = base/'intermediary'
         out.mkdir()

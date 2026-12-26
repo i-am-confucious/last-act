@@ -12,6 +12,7 @@ final class Settings {
     private final boolean existing;
     int selected=0,menuKey=75;
     BitSet rotation=Rotation.all();
+    AnchorSkin anchor=AnchorSkin.ORIGINAL;
     int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
     boolean master=true,focus=true,myDeath=true;
     boolean shuffle=true,enabled=true,sound=true,updates=true,compact=false;
@@ -27,6 +28,7 @@ final class Settings {
             try(var in=Files.newInputStream(path)){
                 props.load(in);
                 master=flag("master",true);
+                anchor=AnchorSkin.parse(props.getProperty("anchorSkin"));
                 myDeath=flag("myDeath",true);
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
                 sound=flag("sound",true); updates=flag("updates",true); compact=flag("compact",false);
@@ -53,6 +55,7 @@ final class Settings {
         return Boolean.parseBoolean(props.getProperty(name,String.valueOf(fallback)));
     }
     void save(){
+        props.setProperty("anchorSkin",anchor.key);
         props.setProperty("master",String.valueOf(master));
         props.setProperty("myDeath",String.valueOf(myDeath));
         props.setProperty("shuffle",String.valueOf(shuffle));
