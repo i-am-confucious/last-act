@@ -13,7 +13,7 @@ final class Settings {
     int selected=0,menuKey=75;
     BitSet rotation=Rotation.all();
     int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
-    boolean master=true,focus=true;
+    boolean master=true,focus=true,myDeath=true;
     boolean shuffle=true,enabled=true,sound=true,updates=true,compact=false;
     boolean saved=true;
 
@@ -27,6 +27,7 @@ final class Settings {
             try(var in=Files.newInputStream(path)){
                 props.load(in);
                 master=flag("master",true);
+                myDeath=flag("myDeath",true);
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
                 sound=flag("sound",true); updates=flag("updates",true); compact=flag("compact",false);
                 focus=flag("focus",true);
@@ -53,6 +54,7 @@ final class Settings {
     }
     void save(){
         props.setProperty("master",String.valueOf(master));
+        props.setProperty("myDeath",String.valueOf(myDeath));
         props.setProperty("shuffle",String.valueOf(shuffle));
         props.setProperty("rotation",Rotation.encode(rotation));
         props.setProperty("selected",String.valueOf(selected));

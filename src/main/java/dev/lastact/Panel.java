@@ -92,8 +92,10 @@ final class Panel extends Screen {
             }else if(k==s.selected)choice.setMessage(Text.literal(Scenes.NAMES[k]).formatted(Formatting.AQUA));
         }
         if(draft!=null){rotationControls();return;}
-        button(x+1,top+1,72,"Mod: On",this::toggleMaster)
+        button(x+1,top+1,58,"Mod: On",this::toggleMaster)
             .setTooltip(Tooltip.of(Text.literal("Turn off all OreoCraft effects. "+shortcut()+" toggles the mod in game.")));
+        button(x+61,top+1,81,"My death: "+on(s.myDeath),()->{s.myDeath=!s.myDeath;refresh();})
+            .setTooltip(Tooltip.of(Text.literal("Pull back and play your pinned or shuffled finisher with your skin on the death screen. Respawn at any time.")));
         control(0,0,"Preview","Play "+Scenes.NAMES[s.selected]+" in front of you.",()->{close();OreoCraft.preview(s.selected);});
         control(1,0,s.shuffle?"Shuffle":"Pinned","Switch between your saved rotation and a single pinned scene.",()->{s.shuffle=!s.shuffle;refresh();});
         control(2,0,"Edit rotation","Choose the finishers that play in Shuffle.",this::editRotation);
@@ -156,7 +158,8 @@ final class Panel extends Screen {
             super.render(g,mouseX,mouseY,delta);
             return;
         }
-        g.drawCenteredTextWithShadow(textRenderer,"OreoCraft  §7"+OreoCraft.version,width/2,top+7,0xff93fdf2);
+        int center=pages>1?x+(w+142-76)/2:width/2;
+        g.drawCenteredTextWithShadow(textRenderer,"OreoCraft §7"+OreoCraft.version,center,top+7,0xff93fdf2);
         if(pages==1){
             String title=(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected];
             g.drawTextWithShadow(textRenderer,title,x+w-3-textRenderer.getWidth(title),top+7,0xffecf7ff);

@@ -1,6 +1,7 @@
 package dev.lastact;
 
 import java.util.Arrays;
+import java.util.BitSet;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 import static java.lang.Math.*;
@@ -15,12 +16,17 @@ final class Fx {
     int count;
     float[] xyz = new float[12*2048];
     int[] colors = new int[2048];
+    boolean useSkin, slim;
+    final BitSet textured = new BitSet();
+    float[] uv = new float[8*2048];
 
     Fx(){reset();}
     void reset() {
         mat.clear();
         level=count=0;
         alpha[0]=1;
+        useSkin=slim=false;
+        textured.clear();
     }
     void push(){mat.pushMatrix(); alpha[level+1]=alpha[level]; ++level;}
     void pop(){mat.popMatrix(); --level;}
@@ -57,6 +63,7 @@ final class Fx {
         if(opacity<=0)return;
         if(count==colors.length){
             colors=Arrays.copyOf(colors,count*2); xyz=Arrays.copyOf(xyz,count*24);
+            uv=Arrays.copyOf(uv,count*16);
         }
         int n=count*12;
         point(n,x,y,z); point(n+3,a,b,c); point(n+6,i,j,k); point(n+9,p,q,r);
@@ -128,8 +135,12 @@ final class Fx {
         }
     }
     // A faceted, masked afterimage, split down the middle for the blade effect.
-    void figure(int rgb){half(-1,rgb); half(1,rgb);}
+    void figure(int rgb){
+        if(useSkin){SkinFigure.draw(this,0); return;}
+        half(-1,rgb); half(1,rgb);
+    }
     void half(int s,int rgb){
+        if(useSkin){SkinFigure.draw(this,s); return;}
         push(); scale(s,1,1);
         int dark=mix(rgb,0x130d35,.68), light=mix(rgb,0xffffff,.54), edge=mix(rgb,0x23103e,.32);
         box(.135,.42,0,.231,.76,.265,edge);

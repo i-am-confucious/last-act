@@ -4,6 +4,8 @@ import java.util.*;
 import java.nio.file.*;
 import static dev.lastact.OreoCraft.Shortcut.*;
 import static org.lwjgl.glfw.GLFW.*;
+import dev.lastact.mixin.CameraAccess;
+import net.minecraft.util.math.Vec3d;
 
 public final class SceneTests {
     private static void check(boolean ok,String message){
@@ -17,13 +19,13 @@ public final class SceneTests {
             check(s.selected==9 && !s.shuffle && !s.sound && s.menuKey==84 && !s.updates,"legacy settings");
             check(s.rotation.equals(Rotation.all()),"legacy config includes new effects");
             s.rotation=Rotation.parse("5,12,25");
-            check(s.focus && s.crystalPercent==100 && s.lengthPercent==130,"new defaults");
+            check(s.myDeath && s.focus && s.crystalPercent==100 && s.lengthPercent==130,"new defaults");
             check(s.changedVersion("1.1.0") && !s.changedVersion("1.1.0"),"install receipt once");
-            s.crystalPercent=45; s.lengthPercent=175; s.focus=false; s.save();
+            s.crystalPercent=45; s.lengthPercent=175; s.focus=false; s.myDeath=false; s.save();
             var read=new Settings(file);
             check(read.rotation.equals(s.rotation) && !read.shuffle,"custom list survives pinning and restart");
             check(!read.changedVersion("1.1.0") && read.changedVersion("1.2.0"),"remembered release");
-            check(read.crystalPercent==45 && read.lengthPercent==175 && !read.focus && read.selected==9,"persistence");
+            check(read.crystalPercent==45 && read.lengthPercent==175 && !read.focus && !read.myDeath && read.selected==9,"persistence");
             Files.writeString(file,"crystalPercent=-90\nlengthPercent=300\nmenuKey=x\n");
             var bounds=new Settings(file);
             check(bounds.crystalPercent==25 && bounds.lengthPercent==200 && bounds.menuKey==75,"value bounds");
@@ -46,6 +48,7 @@ public final class SceneTests {
         OreoCraft.indicator(null);
         check(OreoCraft.focusAmount()==0 && !OreoCraft.replaced(null),"vanilla camera and player rendering");
         check(OreoCraft.crystalScale()==1f,"vanilla crystal size while bypassed");
+        check(!OreoCraft.showingDeath() && OreoCraft.deathShift()==0,"no self camera during bypass");
         check(!OreoCraft.canCheck(),"no update checks during bypass");
         check(!OreoCraft.key(0,75,0),"ignore the default key after remapping");
         check(!OreoCraft.key(0,OreoCraft.settings.menuKey,14),"ignore Ctrl+Alt+Super shortcuts");
@@ -146,8 +149,57 @@ public final class SceneTests {
             check(Math.abs(shot.yaw()-85)<=180.01 && shot.pullback()>0 && shot.pullback()<=2.85f,"limits");
         }
     }
+    private static void deathView(){
+        var session=new DeathView.Session();
+        var first=new Object();
+        var second=new Object();
+        var screen=new Object();
+        check(!session.enter(first,null),"totem or instant respawn");
+        check(session.enter(first,screen) && session.current(first,screen),"enter death view");
+        check(!session.enter(first,screen) && !session.enter(first,new Object()),"one effect per life");
+        check(!session.current(first,null) && !session.current(null,screen),"leave screen or disconnect");
+        check(!session.current(second,screen) && !session.enter(second,screen),"respawn with stale screen");
+        check(session.enter(second,new Object()),"new life can have its own finisher");
+        class Lens implements CameraAccess {
+            Vec3d pos;
+            float yaw,pitch,retreat;
+            float limit=10;
+            boolean wall;
+            public void lastact$setPos(Vec3d pos){this.pos=pos;}
+            public void lastact$setRotation(float yaw,float pitch){this.yaw=yaw;this.pitch=pitch;}
+            public float lastact$clipToSpace(float request){
+                return Math.min(request,wall && yaw==0?.2f:limit);
+            }
+            public void lastact$moveBy(float forward,float up,float right){retreat=-forward;}
+        }
+        Lens lens=new Lens();
+        Vec3d eye=new Vec3d(10,65.62,20),feet=new Vec3d(10,64,20);
+        var open=DeathView.choose(lens,feet,0,1);
+        check(open.distance==4.25f && open.pitch>0 && open.yaw==0,"pull back from the player");
+        open.frame(lens,eye,0,89,0);
+        check(lens.pos.equals(eye) && lens.pitch==89 && lens.retreat==0,"unchanged at entry");
+        open.frame(lens,eye,0,89,1);
+        check(lens.pos.y>65 && lens.retreat==4.25f && lens.pitch==11,"ignore steep combat pitch");
+        check(Math.cos(open.facing())<-.99,"face the lens");
+        lens.wall=true;
+        var corner=DeathView.choose(lens,feet,0,.58);
+        check(corner.yaw!=0 && corner.distance>2 && corner.distance<2.5,"compact, alternative angle");
+        lens.limit=.9f;
+        corner.frame(lens,eye,0,-85,1);
+        check(lens.retreat==.9f,"new obstacle during playback");
+        for(int width:new int[]{320,440,640,960,1280}){
+            float shift=DeathView.shift(width,Math.max(240,width*9/16));
+            check(shift<1 && shift*width/2>100,"clear of the respawn controls");
+        }
+        for(double duration:Scenes.SECONDS){
+            double end=duration+DeathView.LEAD;
+            check(DeathView.weight(0,duration)==0 && DeathView.weight(DeathView.LEAD,duration)==1
+                && DeathView.weight(end,duration)==0,"smooth entry and exit");
+        }
+    }
     public static void main(String[] args) throws Exception {
-        settings();masterSwitch();camera();
+        settings();masterSwitch();camera();deathView();SkinTests.run();
+        System.out.println("Local death camera, collision limits and 26 skin animations passed.");
         var returns=new ReturnCheck();
         check(!returns.changed(true,0),"initial foreground");
         check(!returns.changed(false,10) && !returns.changed(true,3_600_009L),"less than an hour");

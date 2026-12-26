@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "name": "OreoCraft",
-  "description": "26 local PvP finishers, optional camera focus and adjustable End Crystal visuals. Press K for settings or Ctrl + K to toggle OreoCraft.",
+  "description": "26 client-side finishers for your kills and your own death, optional camera focus and adjustable crystal size. K opens settings. Ctrl + K toggles OreoCraft.",
   "environment": "client",
   "entrypoints": { "client": ["dev.lastact.OreoCraft"] },
   "mixins": ["lastact.mixins.json"],

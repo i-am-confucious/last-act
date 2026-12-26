@@ -3,6 +3,7 @@ package dev.lastact;
 import dev.lastact.update.Updater;
 import dev.lastact.mixin.CameraAccess;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
@@ -19,6 +20,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityStatuses;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.SkinTextures;
 import net.minecraft.network.packet.s2c.play.*;
 import net.minecraft.sound.*;
 import static net.minecraft.sound.SoundEvents.*;
@@ -43,6 +45,8 @@ public final class OreoCraft implements ClientModInitializer {
     private static final List<Act> acts=new ArrayList<>();
     private static final List<SoundInstance> cues=new ArrayList<>();
     private static final Rotation rotation=new Rotation();
+    private static final Rotation deathRotation=new Rotation();
+    private static final DeathView.Session deathSession=new DeathView.Session();
     private static int quick=0;
     private static WeakReference<ClientWorld> level=new WeakReference<>(null);
 
@@ -124,7 +128,11 @@ public final class OreoCraft implements ClientModInitializer {
             case READY -> "Installs on exit";
             case RETRY -> "Retry in settings";
         };
-        String label=small?"↑ "+notice.version():"OreoCraft "+notice.version()+" · "+state;
+        String label=small?switch(notice.phase()){
+            case READY -> "Restart for "+notice.version();
+            case RETRY -> "Retry "+notice.version();
+            case DOWNLOADING -> "↓ "+notice.version();
+        }:"OreoCraft "+notice.version()+" · "+state;
         badge(ctx,label,accent,small);
     }
     private static void badge(DrawContext ctx,String label,int accent,boolean small){
@@ -183,7 +191,7 @@ public final class OreoCraft implements ClientModInitializer {
         if(mc.world==null || mc.player==null)return;
         if(!(p.getEntity(mc.world) instanceof OtherClientPlayerEntity victim))return;
         if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){kills.reset(victim);return;}
-        if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player))
+        if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player) && !showingDeath())
             play(mc,settings.shuffle?rotation.next(settings.rotation):settings.selected,victim.getEntityPos(),victim);
     }
 
@@ -208,8 +216,8 @@ public final class OreoCraft implements ClientModInitializer {
             else panel.close();
             return true;
         }
-        if(mc.player==null || mc.world==null || mc.currentScreen!=null ||
-           mc.getOverlay()!=null)return false;
+        if(mc.player==null || mc.world==null || mc.getOverlay()!=null)return false;
+        if(mc.currentScreen!=null && !(action==Shortcut.TOGGLE && mc.currentScreen instanceof DeathScreen))return false;
         if(action==Shortcut.TOGGLE){
             setMaster(!active());
             String label=active()?"§bOreoCraft on":"§7OreoCraft off";
@@ -235,7 +243,7 @@ public final class OreoCraft implements ClientModInitializer {
     private static void play(MinecraftClient mc,int id,Vec3d pos,OtherClientPlayerEntity victim){
         Vec3d view=mc.gameRenderer.getCamera().getCameraPos().subtract(pos);
         if(acts.size()>=4)acts.removeFirst();
-        Act act=new Act(id,pos,Math.atan2(view.x,view.z),victim,mc);
+        Act act=new Act(id,pos,Math.atan2(view.x,view.z),victim,mc,null);
         acts.add(act);
         if(act.lead>0)focus=act;
         else release();
@@ -245,17 +253,21 @@ public final class OreoCraft implements ClientModInitializer {
         final Vec3d pos;
         final double yaw;
         final WeakReference<OtherClientPlayerEntity> victim;
+        final DeathView death;
+        final SkinTextures skin;
         final long start=System.nanoTime();
         final double length,scale;
         final float initialYaw,initialPitch;
         double lead;
         boolean impact,opening,heldAttack,heldUse;
-        Act(int id,Vec3d pos,double yaw,OtherClientPlayerEntity player,MinecraftClient mc){
+        Act(int id,Vec3d pos,double yaw,OtherClientPlayerEntity player,MinecraftClient mc,DeathView death){
             this.id=id;this.pos=pos;this.yaw=yaw;
+            this.death=death;
+            skin=death==null?null:mc.player.getSkin();
             victim=player==null?null:new WeakReference<>(player);
             length=Scenes.SECONDS[id]*settings.lengthPercent/100.;
             scale=settings.compact?.58:1;
-            lead=settings.focus?Focus.LEAD:0;
+            lead=death!=null?DeathView.LEAD:settings.focus?Focus.LEAD:0;
             initialYaw=mc.player.getYaw(); initialPitch=mc.player.getPitch();
             heldAttack=mc.options.attackKey.isPressed(); heldUse=mc.options.useKey.isPressed();
         }
@@ -267,9 +279,46 @@ public final class OreoCraft implements ClientModInitializer {
         focus=null;
         amount=0;
     }
+    public static boolean showingDeath(){
+        return active() && focus!=null && focus.death!=null;
+    }
+    public static float deathShift(){
+        if(!showingDeath())return 0;
+        var window=MinecraftClient.getInstance().getWindow();
+        return DeathView.shift(window.getScaledWidth(),window.getScaledHeight())*amount;
+    }
+    private static void frameDeath(MinecraftClient mc){
+        Camera camera=mc.gameRenderer.getCamera();
+        CameraAccess access=(CameraAccess)camera;
+        float yaw=camera.getYaw(),pitch=camera.getPitch();
+        Vec3d eye=camera.getCameraPos();
+        if(deathSession.enter(mc.player,mc.currentScreen)){
+            clearPlayback();
+            Vec3d feet=mc.player.getEntityPos();
+            var view=DeathView.choose(access,feet,yaw,settings.compact?.58:1);
+            int id=settings.shuffle?deathRotation.next(settings.rotation):settings.selected;
+            focus=new Act(id,feet,view.facing(),null,mc,view);
+            acts.add(focus);
+        }
+        if(!showingDeath())return;
+        if(!deathSession.current(mc.player,mc.currentScreen)){clearPlayback();return;}
+        long now=System.nanoTime();
+        if(focus.progress(now)>=1){clearPlayback();return;}
+        amount=(float)DeathView.weight(focus.elapsed(now),focus.length);
+        focus.death.frame(access,eye,yaw,pitch,amount);
+    }
     public static void frameCamera(){
-        if(!active() || focus==null)return;
-        MinecraftClient mc=game();
+        if(!active())return;
+        MinecraftClient mc=MinecraftClient.getInstance();
+        // Only a real death screen can take the camera. Totems and instant respawns skip it.
+        if(settings.myDeath && mc.currentScreen instanceof DeathScreen && mc.world!=null &&
+                mc.player!=null && mc.getCameraEntity()==mc.player && mc.isWindowFocused()){
+            frameDeath(game());
+            return;
+        }
+        if(showingDeath()){clearPlayback();return;}
+        if(focus==null)return;
+        game();
         Act a=focus;
         if(a==null)return;
         long now=System.nanoTime();
@@ -293,6 +342,7 @@ public final class OreoCraft implements ClientModInitializer {
         access.lastact$moveBy(-pullback,0,0);
     }
     public static boolean replaced(Entity player){
+        if(showingDeath() && deathSession.owns(player))return true;
         if(!active() || acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p) || !p.isDead())return false;
         for(Act a:acts)if(a.victim!=null && a.victim.get()==p && a.progress(System.nanoTime())<1)return true;
         return false;
@@ -316,7 +366,7 @@ public final class OreoCraft implements ClientModInitializer {
                 a.impact=true;
                 if(settings.sound)cue(mc,a.pos,a.id,true);
             }
-            Stage.draw(a.id,t,a.pos,camera,a.yaw,a.scale);
+            Stage.draw(a.id,t,a.pos,camera,a.yaw,a.scale,a.skin);
         }
         Stage.flush(buffers);
     }
