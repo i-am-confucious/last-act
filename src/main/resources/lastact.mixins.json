@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": ["PlayListener", "RenderWorld", "RenderPlayer", "KeyboardHook", "LayerFactory", "PipelineAccess",
              "CrystalModel", "Hud", "CameraAccess", "CameraHook", "DeathBackground", "WindowFocus",
-             "AnchorAtlasHook", "SpritePixels", "AnchorItem"],
+             "AnchorAtlasHook", "SpritePixels", "AnchorItem", "AnchorCharge", "MilkBar",
+             "OreoCrystalHook", "OreoSkyHook", "OreoResources"],
   "injectors": {"defaultRequire": 1}
 }

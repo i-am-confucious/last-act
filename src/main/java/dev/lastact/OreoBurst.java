@@ -86,7 +86,7 @@ final class OreoBurst {
         f.pop();
     }
 
-    private static void cookie(Fx f){
+    static void cookie(Fx f){
         // Alternating bevels on the dark wafers, a bright cream seam and a stamped center.
         for(int i=0;i<SIDES;i++){
             double a=X[i],b=Z[i],c=X[i+1],d=Z[i+1];

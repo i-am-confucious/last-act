@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "OreoCraft",
-  "description": "Six Respawn Anchor skins, adjustable crystal size and 26 client-side finishers for kills and deaths. K opens settings. Ctrl + K toggles OreoCraft.",
+  "description": "Oreo Mode with 18 optional effects, cream-filled Respawn Anchors, golden Oreos, adjustable crystals and 26 client-side finishers. K opens settings. Ctrl + K toggles OreoCraft.",
   "environment": "client",
   "entrypoints": { "client": ["dev.lastact.OreoCraft"] },
   "mixins": ["lastact.mixins.json"],

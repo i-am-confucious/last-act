@@ -90,6 +90,7 @@ def main():
             if args.gallery:
                 run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.Preview',BUILD/'gallery')
                 run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.AnchorGallery',BUILD/'gallery/anchors.png')
+                run('java','-Djava.awt.headless=true','-cp',testcp,'dev.lastact.OreoGallery',BUILD/'gallery/oreo-mode.png',ROOT/'src/main/resources/assets/lastact/textures')
         # Injection selectors and accessors already use runtime intermediary IDs.
         out = base/'intermediary'
         out.mkdir()
@@ -99,6 +100,9 @@ def main():
         files = {p.relative_to(out).as_posix():p.read_bytes() for p in out.rglob('*.class')}
         for filename in ['fabric.mod.json','lastact.mixins.json','lastact.pub']:
             files[filename] = (resources/filename).read_bytes()
+        for asset in (resources/'assets/lastact').rglob('*'):
+            if asset.suffix in ('.png','.json','.mcmeta'):
+                files[asset.relative_to(resources).as_posix()] = asset.read_bytes()
         target = BUILD/'OreoCraft-1.21.11.jar'
         pack(files,target)
         # Preserve the update endpoint and the download link from earlier releases.

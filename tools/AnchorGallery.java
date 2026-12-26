@@ -128,7 +128,7 @@ public final class AnchorGallery {
 
     public static void main(String[] args) throws Exception {
         if(args.length!=1)throw new IllegalArgumentException("Usage: AnchorGallery <file.png>");
-        AnchorSkin[] skins=Arrays.stream(AnchorSkin.values()).filter(s->s!=AnchorSkin.ORIGINAL)
+        AnchorSkin[] skins=Arrays.stream(AnchorSkin.values()).filter(s->s!=AnchorSkin.ORIGINAL && s!=AnchorSkin.STUFFED)
                                  .toArray(AnchorSkin[]::new);
         int rows=(skins.length+COLS-1)/COLS;
         int width=2*MARGIN+COLS*CELL, height=HEADER+ROW*rows+15;

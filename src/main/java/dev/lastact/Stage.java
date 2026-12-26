@@ -49,6 +49,7 @@ final class Stage {
     }
 
     static void begin(){ F.reset(); skin=null; }
+    static Fx effects(){return F;}
     static void draw(int id,double t,Vec3d origin,Vec3d camera,double yaw,double scale,SkinTextures localSkin){
         F.useSkin=localSkin!=null;
         if(localSkin!=null){
@@ -63,6 +64,8 @@ final class Stage {
         double distance=camera.distanceTo(new Vec3d(origin.x,bodyY,origin.z));
         F.fade(.10+.90*Fx.smooth(.35,1.80,distance));
         Scenes.draw(F,id,t);
+        if(Oreo.FINALE.on() && t>=Scenes.IMPACT[id])
+            OreoFx.finale(F,Fx.ramp(Scenes.IMPACT[id],1,t));
         F.pop();
     }
     static void flush(VertexConsumerProvider.Immediate buffers){

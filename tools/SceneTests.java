@@ -199,6 +199,8 @@ public final class SceneTests {
     }
     public static void main(String[] args) throws Exception {
         settings();masterSwitch();camera();deathView();SkinTests.run();AnchorTests.run();
+        AutoGGTests.run();
+        OreoTests.run();
         System.out.println("Local death camera, collision limits and 26 skin animations passed.");
         var returns=new ReturnCheck();
         check(!returns.changed(true,0),"initial foreground");

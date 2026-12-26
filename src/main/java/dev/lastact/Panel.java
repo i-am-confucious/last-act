@@ -17,6 +17,7 @@ final class Panel extends Screen {
     private BitSet draft;
     private int charge=-1;
     private boolean anchorError;
+    private boolean oreoPage;
     private ButtonWidget check;
     Panel(Settings settings){super(Text.literal("OreoCraft"));s=settings;}
     @Override public boolean shouldPause(){return false;}
@@ -31,6 +32,7 @@ final class Panel extends Screen {
     private void refresh(){s.save();clearAndInit();}
     void toggleMaster(){
         charge=-1;
+        oreoPage=false;
         OreoCraft.setMaster(!s.master);
         clearAndInit();
     }
@@ -41,7 +43,8 @@ final class Panel extends Screen {
     }
     private void cancelEdit(){draft=null;clearAndInit();}
     @Override public void close(){
-        if(charge>=0){charge=-1;clearAndInit();}
+        if(oreoPage){oreoPage=false;clearAndInit();}
+        else if(charge>=0){charge=-1;clearAndInit();}
         else if(s.master && draft!=null)cancelEdit();
         else super.close();
     }
@@ -54,17 +57,47 @@ final class Panel extends Screen {
             button(x+w-108+i*22,top+1,20,(charge==i?"§b":"")+i,()->{charge=value;clearAndInit();});
         }
         for(AnchorSkin skin:AnchorSkin.values()){
-            if(skin==AnchorSkin.ORIGINAL)continue;
+            if(skin==AnchorSkin.ORIGINAL || skin==AnchorSkin.STUFFED)continue;
             int index=skin.ordinal()-1;
             addDrawableChild(new AnchorButton(x+index%3*w/3+2,top+24+index/3*86,w/3-4,skin));
         }
-        button(x+1,top+199,73,s.anchor==AnchorSkin.ORIGINAL?"§bOriginal":"Original",()->pick(AnchorSkin.ORIGINAL))
+        button(x+1,top+199,56,OreoCraft.anchorSkin()==AnchorSkin.ORIGINAL?"§bOriginal":"Original",()->pick(AnchorSkin.ORIGINAL))
             .setTooltip(Tooltip.of(Text.literal("Restore the anchor from your current resource pack.")));
+        button(x+59,top+199,70,Oreo.ANCHOR.on()?"§bOreo filling":"Oreo filling",()->pick(AnchorSkin.STUFFED))
+            .setTooltip(Tooltip.of(Text.literal("Turn on Oreo Mode and fill the wafers with cream as the anchor charges.")));
         button(x+w-55,top+199,54,"Back",this::close);
     }
     private void pick(AnchorSkin skin){
         anchorError=!OreoCraft.chooseAnchor(skin);
         clearAndInit();
+    }
+    private void saveOreo(){
+        anchorError=!OreoCraft.updateOreo();
+        clearAndInit();
+    }
+    private void oreoControls(){
+        w=Math.min(width-14,420)/2*2;
+        x=(width-w)/2; top=(height-226)/2;
+        button(x+1,top+1,99,"Oreo Mode: "+on(s.oreoMode),()->{s.oreoMode=!s.oreoMode;saveOreo();})
+            .setTooltip(Tooltip.of(Text.literal("Pause or resume only these effects. Your selections stay saved.")));
+        button(x+w-180,top+1,121,"Double Stuffed Maxx",()->{
+            s.oreoMode=true;
+            s.oreos.addAll(java.util.EnumSet.allOf(Oreo.class));
+            saveOreo();
+        }).setTooltip(Tooltip.of(Text.literal("Turn on Oreo Mode with every effect selected.")));
+        button(x+w-57,top+1,56,"Clear all",()->{s.oreos.clear();saveOreo();})
+            .setTooltip(Tooltip.of(Text.literal("Clear the list, then turn on only what you want.")));
+        for(Oreo effect:Oreo.values()){
+            int i=effect.ordinal();
+            boolean checked=s.oreos.contains(effect);
+            var choice=button(x+1+(i%2)*w/2,top+23+(i/2)*20,w/2-2,
+                    (checked?"§b✓  ":"§7")+effect.title,()->{
+                if(!s.oreos.remove(effect))s.oreos.add(effect);
+                saveOreo();
+            });
+            choice.setTooltip(Tooltip.of(Text.literal(effect.hint)));
+        }
+        button(x+w-54,top+204,53,"Back",this::close);
     }
     private final class AnchorButton extends ButtonWidget {
         final AnchorSkin skin;
@@ -108,6 +141,7 @@ final class Panel extends Screen {
             return;
         }
         if(charge>=0){anchorControls();return;}
+        if(oreoPage){oreoControls();return;}
         w=Math.min(width-14,544)/4*4;
         boolean wide=w>=485 && height>=260;
         int cols=wide?5:3;
@@ -139,6 +173,8 @@ final class Panel extends Screen {
             .setTooltip(Tooltip.of(Text.literal("Turn off all OreoCraft effects. "+shortcut()+" toggles the mod in game.")));
         button(x+61,top+1,81,"My death: "+on(s.myDeath),()->{s.myDeath=!s.myDeath;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Pull back and play your pinned or shuffled finisher with your skin on the death screen. Respawn at any time.")));
+        button(x+144,top+1,74,(s.oreoMode?"§b":"")+"Oreo Mode",()->{oreoPage=true;anchorError=false;clearAndInit();})
+            .setTooltip(Tooltip.of(Text.literal("Oreo Mode is "+on(s.oreoMode)+". Choose individual effects or turn them all on.")));
         control(0,0,"Preview","Play "+Scenes.NAMES[s.selected]+" in front of you.",()->{close();OreoCraft.preview(s.selected);});
         control(1,0,s.shuffle?"Shuffle":"Pinned","Switch between your saved rotation and a single pinned scene.",()->{s.shuffle=!s.shuffle;refresh();});
         control(2,0,"Edit rotation","Choose the finishers that play in Shuffle.",this::editRotation);
@@ -159,7 +195,9 @@ final class Panel extends Screen {
         button(x+2*half+1,y+173,46,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Reset both sliders.")));
         button(x+w-73,y+173,72,"Anchor skins",()->{charge=4;anchorError=false;clearAndInit();})
-            .setTooltip(Tooltip.of(Text.literal("Respawn Anchor appearance on this client. Current skin: "+s.anchor.title)));
+            .setTooltip(Tooltip.of(Text.literal("Respawn Anchor appearance on this client. Current skin: "+OreoCraft.anchorSkin().title)));
+        button(x+w-196,y+199,79,"Auto GG: "+on(s.autoGG),()->{s.autoGG=!s.autoGG;refresh();})
+            .setTooltip(Tooltip.of(Text.literal("Send gg to multiplayer chat once when a server announces a match result. Applies on all servers. Check your server's rules.")));
         button(x+w-47,y+199,46,"Done",this::close);
         check=button(x+w-115,y+199,66,"Check now",OreoCraft::checkNow);
         check.active=OreoCraft.canCheck();
@@ -182,7 +220,7 @@ final class Panel extends Screen {
     }
     @Override public void removed(){s.save(); super.removed();}
     @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
-        int bottom=!s.master?top+72:charge>=0?top+222:y+(draft==null?226:187);
+        int bottom=!s.master?top+72:charge>=0?top+222:oreoPage?top+226:y+(draft==null?226:187);
         g.fill(x-4,top-3,x+w+4,bottom,0xe2111323);
         g.fill(x-4,top-3,x+w+4,top-1,0xff83ece7);
         if(!s.master){
@@ -192,12 +230,22 @@ final class Panel extends Screen {
             super.render(g,mouseX,mouseY,delta);
             return;
         }
+        if(oreoPage){
+            boolean failed=anchorError || (Oreo.ANCHOR.on() && AnchorAtlas.itemKey()!=AnchorSkin.STUFFED);
+            String count=s.oreos.size()+" / "+Oreo.values().length+" selected";
+            String label=!s.saved?"Could not save settings":failed?"Anchor skin unavailable":!s.oreoMode?
+                "Paused · "+count:!s.sound && Oreo.SOUND.on()?count+" · Sound muted":count;
+            g.drawTextWithShadow(textRenderer,label,x+5,top+210,failed||!s.saved?0xffffc26b:0xffc9d7e6);
+            super.render(g,mouseX,mouseY,delta);
+            return;
+        }
         if(charge>=0){
             g.drawTextWithShadow(textRenderer,"Anchor skins",x+3,top+7,0xff93fdf2);
             g.drawTextWithShadow(textRenderer,"Preview charge",x+w-116-textRenderer.getWidth("Preview charge"),top+7,0xffc9d7e6);
-            boolean failed=anchorError || (s.anchor!=AnchorSkin.ORIGINAL && AnchorAtlas.itemKey()!=s.anchor);
-            String label=failed?"Skin unavailable":!s.saved?"Could not save settings":"Selected: "+s.anchor.title;
-            g.drawCenteredTextWithShadow(textRenderer,label,width/2+9,top+205,failed||!s.saved?0xffffc26b:0xffc9d7e6);
+            AnchorSkin skin=OreoCraft.anchorSkin();
+            boolean failed=anchorError || (skin!=AnchorSkin.ORIGINAL && AnchorAtlas.itemKey()!=skin);
+            String label=failed?"Skin unavailable":!s.saved?"Save failed":skin.title;
+            g.drawCenteredTextWithShadow(textRenderer,label,width/2+37,top+205,failed||!s.saved?0xffffc26b:0xffc9d7e6);
             super.render(g,mouseX,mouseY,delta);
             return;
         }
@@ -212,16 +260,21 @@ final class Panel extends Screen {
             super.render(g,mouseX,mouseY,delta);
             return;
         }
-        int center=pages>1?x+(w+142-76)/2:width/2;
-        g.drawCenteredTextWithShadow(textRenderer,"OreoCraft §7"+OreoCraft.version,center,top+7,0xff93fdf2);
+        int titleSpace=w-218-(pages>1?76:0);
+        if(titleSpace>=40){
+            String name=titleSpace>=104?"OreoCraft §7"+OreoCraft.version:"v"+OreoCraft.version;
+            int center=pages>1?x+218+titleSpace/2:x+273;
+            g.drawCenteredTextWithShadow(textRenderer,name,center,top+7,0xff93fdf2);
+        }
         if(pages==1){
-            String title=(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected];
+            String title=textRenderer.trimToWidth((s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected],w-335);
             g.drawTextWithShadow(textRenderer,title,x+w-3-textRenderer.getWidth(title),top+7,0xffecf7ff);
         }
         String hint=s.shuffle?"Shuffle · "+s.rotation.cardinality()+" in rotation":"Pinned for every kill";
-        g.drawTextWithShadow(textRenderer,hint,x+3,y+198,0xffc9d7e6);
+        if(titleSpace<40)hint="v"+OreoCraft.version+" · "+hint;
+        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(hint,w-202),x+3,y+198,0xffc9d7e6);
         String status=s.saved?OreoCraft.statusText():"Could not save config/lastact.properties";
-        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-121),x+3,y+211,0xff99aabd);
+        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-202),x+3,y+211,0xff99aabd);
         super.render(g,mouseX,mouseY,delta);
     }
 }

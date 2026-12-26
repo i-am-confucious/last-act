@@ -15,6 +15,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
@@ -46,6 +47,7 @@ public final class OreoCraft implements ClientModInitializer {
     private static final List<SoundInstance> cues=new ArrayList<>();
     private static final Rotation rotation=new Rotation();
     private static final Rotation deathRotation=new Rotation();
+    private static final AutoGG autoGG=new AutoGG();
     private static final DeathView.Session deathSession=new DeathView.Session();
     private static int quick=0;
     private static WeakReference<ClientWorld> level=new WeakReference<>(null);
@@ -61,10 +63,31 @@ public final class OreoCraft implements ClientModInitializer {
         if(settings.updates)requestCheck();
     }
     private static boolean active(){return settings!=null && settings.master;}
-    static AnchorSkin anchorSkin(){return active()?settings.anchor:AnchorSkin.ORIGINAL;}
+    public static boolean oreo(String key){
+        return switch(key){
+            case "sky" -> Oreo.SKY.on();
+            case "crystals" -> Oreo.CRYSTALS.on();
+            default -> false;
+        };
+    }
+    static AnchorSkin anchorSkin(){
+        if(!active())return AnchorSkin.ORIGINAL;
+        return Oreo.ANCHOR.on()?AnchorSkin.STUFFED:settings.anchor;
+    }
+    static boolean updateOreo(){
+        OreoShow.clear();
+        settings.save();
+        return AnchorAtlas.apply(anchorSkin());
+    }
     static boolean chooseAnchor(AnchorSkin skin){
         if(!active() || !AnchorAtlas.apply(skin))return false;
-        settings.anchor=skin;
+        if(skin==AnchorSkin.STUFFED){
+            settings.oreoMode=true;
+            settings.oreos.add(Oreo.ANCHOR);
+        }else{
+            if(settings.oreoMode)settings.oreos.remove(Oreo.ANCHOR);
+            settings.anchor=skin;
+        }
         settings.save();
         return true;
     }
@@ -80,6 +103,7 @@ public final class OreoCraft implements ClientModInitializer {
         if(on && deferredCheck)requestCheck();
     }
     private static void clearPlayback(){
+        OreoShow.clear();
         release();
         acts.clear();
         kills.clear();
@@ -98,6 +122,14 @@ public final class OreoCraft implements ClientModInitializer {
     }
     static boolean canCheck(){
         return active() && settings.updates && installedJar!=null && !Updater.busyOrQueued();
+    }
+    public static void matchResult(ClientPlayNetworkHandler source,Text text,boolean title){
+        if(!active() || !settings.autoGG)return;
+        MinecraftClient mc=MinecraftClient.getInstance();
+        if(mc.world==null || mc.player==null || mc.getNetworkHandler()!=source || !source.getConnection().isOpen()
+                || mc.isInSingleplayer() || mc.getChatRestriction()!=MinecraftClient.ChatRestriction.ENABLED)return;
+        if(autoGG.result(source,text.getString(),title,mc.player.getGameProfile().name(),System.nanoTime()))
+            source.sendChatMessage("gg");
     }
     static void checkNow(){
         if(installedJar==null){updateStatus="Development build. Updates disabled.";return;}
@@ -118,6 +150,7 @@ public final class OreoCraft implements ClientModInitializer {
     public static float focusAmount(){return active()?amount:0f;}
     public static void indicator(DrawContext ctx){
         if(!active())return;
+        if(settings.oreoMode)OreoShow.hud(game(),ctx);
         Updater.Notice notice=update;
         if(notice==null && !showVersion)return;
         MinecraftClient mc=MinecraftClient.getInstance();
@@ -152,7 +185,7 @@ public final class OreoCraft implements ClientModInitializer {
         ctx.drawTextWithShadow(mc.textRenderer,label,10,8,small?accent:0xffecfffe);
     }
 
-    private static MinecraftClient game(){
+    static MinecraftClient game(){
         MinecraftClient mc=MinecraftClient.getInstance();
         if(level.get()!=mc.world){
             level=new WeakReference<>(mc.world);
@@ -162,9 +195,11 @@ public final class OreoCraft implements ClientModInitializer {
     }
 
     public static void damage(EntityDamageS2CPacket p){
-        if(!active() || !settings.enabled)return;
+        if(!active() || (!settings.enabled && !Oreo.DAMAGE.on()))return;
         MinecraftClient mc=game();
         if(mc.world==null || mc.player==null)return;
+        if(p.entityId()==mc.player.getId() && Oreo.DAMAGE.on())OreoShow.hit();
+        if(!settings.enabled)return;
         if(mc.world.getEntityById(p.entityId()) instanceof OtherClientPlayerEntity victim){
             kills.damage(victim,p.sourceCauseId()==mc.player.getId(),System.nanoTime());
         }
@@ -192,13 +227,15 @@ public final class OreoCraft implements ClientModInitializer {
         }
     }
     public static void status(EntityStatusS2CPacket p){
-        if(!active() || !settings.enabled)return;
+        if(!active() || (!settings.enabled && !settings.oreoMode))return;
         byte event=p.getStatus();
         if(event!=EntityStatuses.USE_TOTEM_OF_UNDYING &&
            event!=EntityStatuses.PLAY_DEATH_SOUND_OR_ADD_PROJECTILE_HIT_PARTICLES)return;
         MinecraftClient mc=game();
         if(mc.world==null || mc.player==null)return;
-        if(!(p.getEntity(mc.world) instanceof OtherClientPlayerEntity victim))return;
+        Entity entity=p.getEntity(mc.world);
+        if(entity==mc.player && event==EntityStatuses.USE_TOTEM_OF_UNDYING)OreoShow.totem(mc);
+        if(!settings.enabled || !(entity instanceof OtherClientPlayerEntity victim))return;
         if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){kills.reset(victim);return;}
         if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player) && !showingDeath())
             play(mc,settings.shuffle?rotation.next(settings.rotation):settings.selected,victim.getEntityPos(),victim);
@@ -357,12 +394,15 @@ public final class OreoCraft implements ClientModInitializer {
         return false;
     }
     public static void render(VertexConsumerProvider.Immediate buffers, Vec3d camera){
-        if(!active() || acts.isEmpty())return;
+        if(!active() || (acts.isEmpty() && !settings.oreoMode))return;
         MinecraftClient mc=game();
-        if(mc.world==null || acts.isEmpty())return;
+        if(mc.world==null || mc.player==null)return;
         long now=System.nanoTime();
+        boolean extra=settings.oreoMode && OreoShow.frame(mc,now);
+        if(acts.isEmpty() && !extra)return;
         if(amount>0)Stage.dim(buffers,mc.gameRenderer.getCamera().getRotation(),amount);
         Stage.begin();
+        if(extra)OreoShow.draw(mc,Stage.effects(),camera,now);
         for(Iterator<Act> it=acts.iterator();it.hasNext();){
             Act a=it.next();
             double t=a.progress(now);
@@ -374,6 +414,7 @@ public final class OreoCraft implements ClientModInitializer {
             if(!a.impact && t>=Scenes.IMPACT[a.id]){
                 a.impact=true;
                 if(settings.sound)cue(mc,a.pos,a.id,true);
+                OreoShow.crunch(mc,a.pos);
             }
             Stage.draw(a.id,t,a.pos,camera,a.yaw,a.scale,a.skin);
         }
@@ -409,13 +450,12 @@ public final class OreoCraft implements ClientModInitializer {
             default -> hit?BLOCK_ANVIL_LAND:BLOCK_ENCHANTMENT_TABLE_USE;
         };
         float pitch=switch(id){case 3,10,13->1.45f;case 1,4,5,12->.72f;default->1.1f;};
-        var sounds=mc.getSoundManager();
-        cues.removeIf(cue->!sounds.isPlaying(cue));
         playCue(mc,sound,pos,.85,hit?.55f:.32f,pitch);
         if(id==25 && hit)playCue(mc,ENTITY_CHICKEN_EGG,pos,1,.43f,1.32f);
     }
     // Keep handles so switching off never silences matching sounds from the game.
-    private static void playCue(MinecraftClient mc,SoundEvent sound,Vec3d pos,double height,float volume,float pitch){
+    static void playCue(MinecraftClient mc,SoundEvent sound,Vec3d pos,double height,float volume,float pitch){
+        cues.removeIf(cue->!mc.getSoundManager().isPlaying(cue));
         var cue=new PositionedSoundInstance(sound,SoundCategory.PLAYERS,volume,pitch,
                 SoundInstance.createRandom(),pos.x,pos.y+height,pos.z);
         if(mc.getSoundManager().play(cue)!=SoundSystem.PlayResult.NOT_STARTED)cues.add(cue);

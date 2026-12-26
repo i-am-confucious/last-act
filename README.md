@@ -11,13 +11,34 @@
   · <a href="images/gallery.png">All 26 effects</a>
 </p>
 
-OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Opponents become glowing figures. Your own animation uses your current skin. Only you see and hear the effects. The mod runs on the client, sends no gameplay packets and requires no server installation.
+OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Opponents become glowing figures. Your own animation uses your current skin. Only you see and hear the effects. The mod requires no server installation. The optional **Auto GG** setting sends a real chat message and starts off.
+
+## Oreo Mode
+
+**K → Oreo Mode** opens 18 independent switches. **Double Stuffed Maxx** turns on the whole set and is the default in 1.5.0. Choose **Clear all** to build a smaller set. Click **Oreo Mode: On** to pause the theme and keep your selections. Your usual anchor skin, crystal size, sound preference and finisher rotation stay saved.
+
+![Oreo Mode with five cream levels, golden Oreos, winged cookie totem, wafer hotbar and lunar phases](images/oreo-mode.png)
+
+- **Stuffed anchors** adds a layer of cream for every glowstone. At four charges it spills over the edges. **Charge pop** animates a sandwich above the anchor as it charges under your crosshair. **Filling gauge** shows the current charge beside your aim, even if you prefer a different block skin.
+- **Golden Oreos** gives golden apples cream centers and enchanted golden apples purple filling with their usual glint. **Cookie totem** gives the totem a halo and emerald eyes. Item names and use stay the same.
+- **Cookie crystals** spins a sandwich inside two orbiting frames. **Cookie sky** gives the sun a gold wafer and takes bites out of the moon as it wanes.
+- **Sprint crumbs**, **Cookie blasts** and **Finisher storm** cover footsteps, nearby explosions and finisher impacts. **Totem wings** adds a halo and wings in third person and a burst along the edges in first person.
+- **Milk splatter** reacts to damage. **Milk dunk** floats cookies up the edges underwater. **Crunch sounds** adds local sounds to charging, totems and finishers when **Sound** is on.
+- **Wafer hotbar**, **Cookie hunger**, **Milk XP** and **Crumb orbit** change the HUD. The original crosshair and attack indicator stay visible during play.
+
+![Rendered preview of three crystal angles, the sun and all eight moon phases](images/cookie-sky.png)
+
+## Auto GG
+
+**K → Auto GG** is separate from Oreo Mode and off by default. Turn it on only where automated chat is allowed. It applies across multiplayer servers and sends the literal message `gg` to the current chat channel when a recognized English result arrives, such as **VICTORY!**, **DEFEAT** or **MATCH OVER**.
+
+The mod checks server titles and non-overlay system messages. It skips normal player chat, kills and deaths. A 20-second cooldown suppresses duplicate results and can also skip very short rematches. Custom server formats may be missed. A server-wide announcement that looks like a personal result can trigger it. **Ctrl + K** pauses Auto GG along with the rest of the mod.
 
 ## Choose a Respawn Anchor skin
 
 Press **K → Anchor skins** and click a block to apply it. The selection is saved automatically. Use **0–4** to preview each charge level. Four small marks on the sides show the actual charge in game.
 
-The skin changes how all Respawn Anchors look on your client, including the ones in your hand and hotbar. Choose **Original** to restore your current resource pack. This is the default. Custom models that replace the standard anchor textures may keep their own appearance.
+The skin changes how all Respawn Anchors look on your client, including the ones in your hand and hotbar. Choose **Original** to restore your current resource pack. Picking a regular skin switches off **Stuffed anchors** while Oreo Mode is on. Pick **Oreo filling** to bring it back. Custom models that replace the standard anchor textures may keep their own appearance.
 
 ![Black Ice, Verdigris, Kintsugi, Sakura, Moonstone and Cookies & Cream with zero to four charges](images/anchors.png)
 
@@ -41,7 +62,7 @@ Press **K → Edit rotation → Clear**, check the finishers you want, then pres
 
 ## Updating OreoCraft, CrystalOreo or Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit** or **Restart for 1.4.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **OreoCraft 1.4.0** in the K menu. Your original file name, selected effects and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. An arrow on older versions shows the available update. Wait for **Installs on exit** or **Restart for 1.5.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.5.0** in the K menu. Your original file name, selected effects and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with OreoCraft. Keep only one copy. The JARs with older names keep update and download links working. All contain identical code.
 
@@ -60,6 +81,8 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | --- | --- |
 | **K** | Open the effect menu while in a world. |
 | **Ctrl + K** | Turn the entire mod off or back on while playing. |
+| **Oreo Mode** | Pause the theme, select individual effects, clear all or restore Double Stuffed Maxx. |
+| **Auto GG** | Send gg after recognized multiplayer results. Off by default. |
 | **Anchor skins** | Pick one of six client-side Respawn Anchor textures or restore Original. The preview buttons change only the gallery. |
 | **Shift + K** | Preview each of the 26 finishers, including those outside your rotation. |
 | **Effect name** then **Preview** | Close the menu and play that scene in front of the camera. |
@@ -109,6 +132,6 @@ python build.py --test
 
 The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no game classes or assets.
 
-The tests check anchor textures and charge previews, filtering borders, the master switch, saved settings, camera timing and collisions, death-screen transitions, standard and slim skin geometry, kill attribution, shuffled selection, animation geometry and update verification. A live server test is still needed for each server's kill reporting.
+The tests check the Oreo Mode switches, item and HUD selection, match-result detection, duplicate suppression, anchor textures and charge previews, filtering borders, the master switch, saved settings, camera timing and collisions, death-screen transitions, standard and slim skin geometry, kill attribution, shuffled selection, animation geometry and update verification. Live servers differ in how they report kills and match results.
 
 Unofficial community mod. Not affiliated with or approved by Mojang or Microsoft.

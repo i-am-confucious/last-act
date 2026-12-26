@@ -4,6 +4,7 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.Properties;
 import java.util.BitSet;
+import java.util.EnumSet;
 import net.fabricmc.loader.api.FabricLoader;
 
 final class Settings {
@@ -13,6 +14,9 @@ final class Settings {
     int selected=0,menuKey=75;
     BitSet rotation=Rotation.all();
     AnchorSkin anchor=AnchorSkin.ORIGINAL;
+    boolean oreoMode=true;
+    boolean autoGG=false;
+    final EnumSet<Oreo> oreos=EnumSet.allOf(Oreo.class);
     int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
     boolean master=true,focus=true,myDeath=true;
     boolean shuffle=true,enabled=true,sound=true,updates=true,compact=false;
@@ -28,6 +32,9 @@ final class Settings {
             try(var in=Files.newInputStream(path)){
                 props.load(in);
                 master=flag("master",true);
+                oreoMode=flag("oreoMode",true);
+                autoGG=flag("autoGG",false);
+                for(Oreo effect:Oreo.values())if(!flag("oreo."+effect.key,true))oreos.remove(effect);
                 anchor=AnchorSkin.parse(props.getProperty("anchorSkin"));
                 myDeath=flag("myDeath",true);
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
@@ -56,6 +63,9 @@ final class Settings {
     }
     void save(){
         props.setProperty("anchorSkin",anchor.key);
+        props.setProperty("oreoMode",String.valueOf(oreoMode));
+        props.setProperty("autoGG",String.valueOf(autoGG));
+        for(Oreo effect:Oreo.values())props.setProperty("oreo."+effect.key,String.valueOf(oreos.contains(effect)));
         props.setProperty("master",String.valueOf(master));
         props.setProperty("myDeath",String.valueOf(myDeath));
         props.setProperty("shuffle",String.valueOf(shuffle));

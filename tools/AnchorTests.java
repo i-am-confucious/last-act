@@ -13,8 +13,9 @@ final class AnchorTests {
         try {
             Files.writeString(file,"master=true\nupdates=false\ncrystalPercent=45\nrotation=3,5,25\n");
             OreoCraft.settings=new Settings(file);
-            check(OreoCraft.anchorSkin()==AnchorSkin.ORIGINAL,"no unsolicited texture changes on upgrade");
+            check(OreoCraft.anchorSkin()==AnchorSkin.STUFFED,"full Oreo Mode by default");
             for(var skin:AnchorSkin.values()){
+                if(skin==AnchorSkin.STUFFED)continue;
                 check(OreoCraft.chooseAnchor(skin),"select");
                 check(OreoCraft.anchorSkin()==skin,"menu choice");
                 OreoCraft.setMaster(false);
@@ -65,12 +66,13 @@ final class AnchorTests {
                 int lit=0;
                 int[] pixels=skin.pixels("side"+charge);
                 for(int i=0;i<256;i++)if(pixels[i]!=uncharged[i])lit++;
-                check(lit==charge*4,"one illuminated 2 by 2 mark per charge");
+                if(skin==AnchorSkin.STUFFED)check(lit>=charge*32 && lit<=charge*38,"cream per charge");
+                else check(lit==charge*4,"one illuminated 2 by 2 mark per charge");
                 int[] icon=AnchorIcons.cube(skin,charge);
                 check(icons.add(Arrays.hashCode(icon)) && icon[0]==0 && icon[32+32*64]!=0,"preview");
             }
         }
-        check(icons.size()==30 && unique.size()==48,"complete set");
-        System.out.println("6 anchor styles, 30 preview states, 48 textures, mip borders, persistence and bypass passed.");
+        check(icons.size()==35 && unique.size()==56,"complete set");
+        System.out.println("7 anchor styles, 35 preview states, 56 textures, mip borders, persistence and bypass passed.");
     }
 }

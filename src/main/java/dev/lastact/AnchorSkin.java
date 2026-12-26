@@ -208,7 +208,8 @@ enum AnchorSkin {
         1342156556512431
         2134512112154312
         1212344554432121
-        """);
+        """),
+    STUFFED("Oreo filling");
 
     final String title;
     final String key;
@@ -252,6 +253,7 @@ enum AnchorSkin {
         }
     }
     int[] pixels(String face){
+        if(this==STUFFED)return StuffedAnchor.pixels(face);
         return tiles[switch(face){
             case "side0"->0; case "side1"->1; case "side2"->2; case "side3"->3; case "side4"->4;
             case "top_off"->5; case "top"->6; case "bottom"->7;
@@ -259,7 +261,7 @@ enum AnchorSkin {
         }];
     }
     static AnchorSkin parse(String key){
-        for(var skin:values())if(skin.key.equals(key))return skin;
+        for(var skin:values())if(skin!=STUFFED && skin.key.equals(key))return skin;
         return ORIGINAL;
     }
 }
