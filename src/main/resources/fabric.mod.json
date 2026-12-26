@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.0.0",
-  "name": "Last Act",
-  "description": "Fifteen local PvP finishers. Press K in a world to preview and select.",
+  "version": "1.1.0",
+  "name": "CrystalOreo",
+  "description": "25 local PvP finishers, optional camera focus and adjustable End Crystal visuals. Press K in a world.",
   "environment": "client",
-  "entrypoints": { "client": ["dev.lastact.LastAct"] },
+  "entrypoints": { "client": ["dev.lastact.CrystalOreo"] },
   "mixins": ["lastact.mixins.json"],
   "contact": {
     "sources": "https://github.com/i-am-confucious/last-act",

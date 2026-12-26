@@ -30,9 +30,19 @@ public final class Preview {
         new Shot(.503, 0,1.84,5.12,.13,.11,0xfc8fa3),
         new Shot(.447, 0,1.44,4.42,.12,0,0x939aff),
         new Shot(.450, 0,1.81,5.04,.13,0,0x90e7ac),
-        new Shot(.786, 0,1.86,5.52,.17,.09,0xffac6f)
+        new Shot(.786, 0,1.86,5.52,.17,.09,0xffac6f),
+        new Shot(.525,-.654,1.88,4.73,.13,.08,0xff97dd),
+        new Shot(.745, 0,1.85,4.81,.14,0,0xffae5c),
+        new Shot(.402,-.21,1.29,4.36,.14,-.11,0xffba7b),
+        new Shot(.437,-.16,1.56,5.78,.16,.09,0x69eebe),
+        new Shot(.729, 0,1.84,5.16,.15,.08,0xfa75f2),
+        new Shot(.309, 0,1.94,4.78,.13,0,0x5ceadb),
+        new Shot(.664, 0,2.14,5.72,.13,0,0xff6546),
+        new Shot(.427,-.76,1.47,6.26,.16,.06,0xf8af79),
+        new Shot(.693, 0,2.14,5.45,.14,.08,0xe493ff),
+        new Shot(.833, 0,1.54,5.83,.19,.08,0xffd061)
     };
-    private static final int[] REEL = {0, 4, 13, 6, 9, 14};
+    private static final int[] REEL = {15,16,17,18,19,20,21,22,23,24};
     private static final int INK=0x090b14;
     private final Fx fx = new Fx();
     private final int[] sky, screen;
@@ -54,7 +64,7 @@ public final class Preview {
         sky=new int[screen.length];
         depth=new float[screen.length];
         Shot base=SHOTS[id];
-        shot=motion ? new Shot(0, id==9?.56:0,1.85,max(4.85,base.size),.15,base.yaw,base.accent) : base;
+        shot=motion ? new Shot(0, id==22?-.65:base.x*.53,2.01,max(5.43,base.size),.15,base.yaw,base.accent) : base;
         cs=cos(shot.pitch); sn=sin(shot.pitch); ca=cos(shot.yaw); sa=sin(shot.yaw);
         focal=side*DIST/shot.size;
         backdrop();
@@ -173,12 +183,13 @@ public final class Preview {
     }
 
     private static void marquee(BufferedImage image) {
-        // Seven hand-lettered glyphs with an extruded shadow and chrome highlights.
+        // CrystalOreo. Hand-lettered pixel glyphs with chrome highlights.
         int[][] logo={
-            {24,24,24,24,24,31,31}, {14,31,27,31,31,27,27},
+            {15,31,24,24,24,31,15}, {30,31,27,30,28,30,27}, {27,27,27,14,4,4,4},
             {15,31,24,14,3,31,30}, {31,31,14,14,14,14,14},
-            {14,31,27,31,31,27,27}, {15,31,24,24,24,31,15},
-            {31,31,14,14,14,14,14}
+            {14,31,27,31,31,27,27}, {24,24,24,24,24,31,31},
+            {14,31,27,27,27,31,14}, {30,31,27,30,28,30,27},
+            {31,31,24,30,24,31,31}, {14,31,27,27,27,31,14}
         };
         int[] tones={0x53efe0,0x7486ff,0xf65d9d};
         Graphics2D g=image.createGraphics();
@@ -187,7 +198,7 @@ public final class Preview {
             Graphics2D bar=(Graphics2D)g.create();
             if(side==1){ bar.translate(image.getWidth(),0); bar.scale(-1,1); }
             for(int i=0;i<3;i++) {
-                int y=41+13*i, edge=center-305+14*i;
+                int y=41+13*i, edge=center-421+14*i;
                 bar.setPaint(new GradientPaint(0,y,new Color(0x151b31),edge,y,new Color(tones[i])));
                 bar.fillPolygon(new int[]{9,edge,edge+7,9},new int[]{y,y,y+7,y+7},4);
                 for(int j=0;j<2;j++) {
@@ -198,11 +209,11 @@ public final class Preview {
             }
             bar.dispose();
         }
-        for(int layer=1;layer>=0;layer--) for(int glyph=0;glyph<7;glyph++) {
-            int left=center-220+60*glyph+(glyph>=4?27:0);
+        for(int layer=1;layer>=0;layer--) for(int glyph=0;glyph<logo.length;glyph++) {
+            int left=center-331+60*glyph;
             for(int row=0;row<7;row++) {
                 g.setColor(new Color(layer==1?0x563482:
-                    (glyph<4? (row<4?0xffffff:0xb5c9ff) : (row<4?0xffda69:0xff904a))));
+                    (glyph<7? (row<4?0x97ffff:0x46b8ff) : (row<4?0xffffff:0xd9c3ff))));
                 for(int col=0;col<5;col++) if((logo[glyph][row]&(16>>col))!=0)
                     g.fillRect(left+10*col+(6-row)*2,20+10*row+layer*7,10,10);
             }
@@ -212,7 +223,7 @@ public final class Preview {
     private static void gallery(Path dir) throws Exception {
         int tile=360, h=tile+round(tile*.14f), gap=9;
         int header=110;
-        BufferedImage out=canvas(5*(tile+gap)+gap,3*(h+gap)+gap+header);
+        BufferedImage out=canvas(5*(tile+gap)+gap,(SHOTS.length/5)*(h+gap)+gap+header);
         marquee(out);
         for(int i=0;i<SHOTS.length;i++) {
             Preview p=new Preview(i,tile,3,false);
@@ -270,15 +281,16 @@ public final class Preview {
     }
 
     private static void gif(Path dir) throws Exception {
-        int tile=280, gap=5, n=REEL.length;
+        int tile=220, gap=5, n=REEL.length, columns=5;
+        double scale=Scenes.DEFAULT_LENGTH/100.0;
         double duration=0;
         Preview[] shots=new Preview[n];
         for(int i=0;i<n;i++) {
             shots[i]=new Preview(REEL[i],tile,2,true);
-            duration=max(duration,Scenes.SECONDS[REEL[i]]);
+            duration=max(duration,scale*Scenes.SECONDS[REEL[i]]);
         }
-        int frames=(int)ceil(duration*25), h=shots[0].height;
-        BufferedImage rgb=canvas(3*(tile+gap)+gap,2*(h+gap)+gap);
+        int frames=(int)ceil(duration*20), h=shots[0].height;
+        BufferedImage rgb=canvas(columns*(tile+gap)+gap,(n/columns)*(h+gap)+gap);
         Palette palette=new Palette();
         Path file=dir.resolve("preview.gif");
         ImageWriter writer=ImageIO.getImageWritersByFormatName("gif").next();
@@ -289,9 +301,9 @@ public final class Preview {
             for(int pass=0;pass<2;pass++) {
                 for(int frame=0;frame<frames;frame+=(pass==0?5:1)) {
                     for(int i=0;i<n;i++) {
-                        double seconds=Scenes.SECONDS[REEL[i]];
-                        double t=max(0,min(1,(frame*.04-.5*(duration-seconds))/seconds));
-                        shots[i].render(rgb,gap+(i%3)*(tile+gap),gap+(i/3)*(h+gap),t);
+                        double seconds=scale*Scenes.SECONDS[REEL[i]];
+                        double t=max(0,min(1,(frame*.05-.5*(duration-seconds))/seconds));
+                        shots[i].render(rgb,gap+(i%columns)*(tile+gap),gap+(i/columns)*(h+gap),t);
                     }
                     if(pass==0) { palette.sample(rgb); continue; }
                     BufferedImage image=palette.indexed(rgb);
@@ -299,7 +311,7 @@ public final class Preview {
                     String name=meta.getNativeMetadataFormatName();
                     IIOMetadataNode root=(IIOMetadataNode)meta.getAsTree(name);
                     IIOMetadataNode control=(IIOMetadataNode)root.getElementsByTagName("GraphicControlExtension").item(0);
-                    control.setAttribute("delayTime","4");
+                    control.setAttribute("delayTime","5");
                     if(frame==0) {
                         IIOMetadataNode extensions=new IIOMetadataNode("ApplicationExtensions");
                         IIOMetadataNode loop=new IIOMetadataNode("ApplicationExtension");

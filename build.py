@@ -100,6 +100,8 @@ def main():
             files[filename] = (resources/filename).read_bytes()
         target = BUILD/'last-act-1.21.11.jar'
         pack(files,target)
+        # The old name is the fixed endpoint used by 1.0.0. Both files are identical.
+        (BUILD/'CrystalOreo-1.21.11.jar').write_bytes(target.read_bytes())
         print(target, hashlib.sha256(target.read_bytes()).hexdigest())
 
 if __name__ == '__main__':

@@ -29,8 +29,16 @@ public final class Updater {
 
     /** Called only when automatic updates are enabled. Status runs off the render thread. */
     public static void start(Path jar, String currentVersion, Consumer<String> status) {
+        start(jar,currentVersion,status,notice->{});
+    }
+
+    public enum Phase { DOWNLOADING, READY, RETRY }
+    public record Notice(String version, Phase phase) {}
+
+    public static void start(Path jar, String currentVersion, Consumer<String> status, Consumer<Notice> notify) {
         if (!STARTED.compareAndSet(false, true)) return;
-        Thread.ofPlatform().daemon().name("Last Act update check").start(() -> {
+        Thread.ofPlatform().daemon().name("CrystalOreo update check").start(() -> {
+            String available=null;
             try {
                 Path target = jar.toAbsolutePath().normalize();
                 String installed = sha256(readJar(target));
@@ -38,9 +46,11 @@ public final class Updater {
                 byte[] manifest = download(".properties", 2048, null);
                 Release release = verify(manifest, key);
                 if (!newer(release.version(), currentVersion)) {
-                    status.accept("Last Act is up to date.");
+                    status.accept("CrystalOreo is up to date.");
                     return;
                 }
+                available=release.version();
+                notify.accept(new Notice(available,Phase.DOWNLOADING));
                 byte[] candidate = download(".jar", MAX_JAR, release.version());
                 check(sha256(candidate).equals(release.sha256()), "Downloaded JAR checksum mismatch");
                 // Hold the verified download in memory. Quitting abruptly leaves no pending installer.
@@ -48,12 +58,14 @@ public final class Updater {
                     try {
                         launch(target, currentVersion, installed, manifest, candidate);
                     } catch (Exception e) {
-                        System.err.println("Last Act update skipped. " + e.getMessage());
+                        System.err.println("CrystalOreo update skipped. " + e.getMessage());
                     }
-                }, "Last Act update on exit"));
-                status.accept("Last Act " + release.version() + " verified. Installs on exit.");
+                }, "CrystalOreo update on exit"));
+                notify.accept(new Notice(available,Phase.READY));
+                status.accept("CrystalOreo " + release.version() + " verified. Installs on exit.");
             } catch (Exception e) {
-                status.accept("Last Act update check skipped. " + e.getMessage());
+                if(available!=null)notify.accept(new Notice(available,Phase.RETRY));
+                status.accept("CrystalOreo update check skipped. " + e.getMessage());
             }
         });
     }
@@ -81,7 +93,7 @@ public final class Updater {
             conn.setReadTimeout(8000);
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);
-            conn.setRequestProperty("User-Agent", "Last-Act-Updater");
+            conn.setRequestProperty("User-Agent", "CrystalOreo-Updater");
             try {
                 int code = conn.getResponseCode();
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -176,7 +188,7 @@ public final class Updater {
     static PublicKey inspect(Path path, String version) throws GeneralSecurityException, IOException {
         versionParts(version);
         try (JarFile jar = new JarFile(path.toFile())) {
-            check(jar.getEntry("dev/lastact/update/Updater.class") != null, "Missing Last Act updater");
+            check(jar.getEntry("dev/lastact/update/Updater.class") != null, "Missing CrystalOreo updater");
             String json = new String(entry(jar, "fabric.mod.json", 32768), UTF_8);
             for (var expected : Map.of("id", "lastact", "version", version, "minecraft", GAME).entrySet()) {
                 String regex = "\"" + expected.getKey() + "\"\\s*:\\s*\"" + Pattern.quote(expected.getValue()) + "\"";
@@ -224,7 +236,7 @@ public final class Updater {
 
     /** One-shot helper. Wait for Minecraft to release Windows file handles before moving the JAR. */
     public static void main(String[] args) throws Exception {
-        if (args.length != 6) throw new IllegalArgumentException("Expected an update from Last Act");
+        if (args.length != 6) throw new IllegalArgumentException("Expected an update from CrystalOreo");
         Path target = Path.of(args[1]).toAbsolutePath().normalize();
         Path pending = Path.of(args[5]).toAbsolutePath().normalize();
         check(pending.getParent().equals(target.getParent())

@@ -40,7 +40,7 @@ public final class UpdateTests {
                     """).formatted(version).getBytes(US_ASCII));
             output.putNextEntry(new JarEntry("lastact.pub"));
             output.write(key.getEncoded());
-            for (String cls : List.of("Updater", "Updater$Release")) {
+            for (String cls : List.of("Updater", "Updater$Release", "Updater$Phase", "Updater$Notice")) {
                 String path = "dev/lastact/update/" + cls + ".class";
                 output.putNextEntry(new JarEntry(path));
                 try (var code = Updater.class.getResourceAsStream("/" + path)) {
@@ -54,7 +54,7 @@ public final class UpdateTests {
         Path dir = Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(), ".lastact-tests-");
         try {
             runTests(dir);
-            System.out.println("Last Act updater passed " + passed + " checks.");
+            System.out.println("CrystalOreo updater passed " + passed + " checks.");
         } finally {
             try (var entries = Files.list(dir)) {
                 for (Path file : entries.toList()) Files.deleteIfExists(file);

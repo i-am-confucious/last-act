@@ -1,4 +1,4 @@
-# Last Act release tools
+# CrystalOreo release tools
 
 Run these commands from the repository root with JDK 21. Keep the tools and compiled test classes out of the mod.
 
@@ -30,7 +30,7 @@ The tool writes an Ed25519 private key in PKCS#8 DER and its matching public key
 java -cp build/update-tools dev.lastact.update.ReleaseTool sign PRIVATE_KEY_PATH 1.0.1 last-act-1.21.11.jar last-act-1.21.11.properties
 ```
 
-3. Attach both files under those exact names to the same GitHub release in `i-am-confucious/last-act`. Use the matching tag, such as `v1.0.1`, and mark the release as latest.
+3. Attach both files under those exact names to the same GitHub release in `i-am-confucious/last-act`. Also attach the identical `CrystalOreo-1.21.11.jar` for manual installations. Use the matching tag, such as `v1.0.1`, and mark the release as latest. Preserve the original update filenames and Fabric ID `lastact` for existing installations.
 
 ## How installation works
 

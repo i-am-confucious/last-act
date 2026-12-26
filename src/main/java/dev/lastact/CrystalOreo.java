@@ -1,6 +1,9 @@
 package dev.lastact;
 
 import dev.lastact.update.Updater;
+import dev.lastact.mixin.CameraAccess;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.Camera;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import net.fabricmc.api.ClientModInitializer;
@@ -19,11 +22,17 @@ import net.minecraft.text.*;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
-public final class LastAct implements ClientModInitializer {
+public final class CrystalOreo implements ClientModInitializer {
     static Settings settings;
     static String version;
     static boolean updatesAtLaunch;
     static volatile String updateStatus="Updates disabled.";
+    private static volatile Updater.Notice update;
+    private static Updater.Notice displayed;
+    private static long noticeStarted;
+    private static boolean showVersion;
+    private static Act focus;
+    private static float amount;
     private static final KillTracker<OtherClientPlayerEntity> kills=new KillTracker<>();
     private static final List<Act> acts=new ArrayList<>();
     private static final List<Integer> bag=new ArrayList<>();
@@ -34,22 +43,56 @@ public final class LastAct implements ClientModInitializer {
         settings=new Settings();
         var container=FabricLoader.getInstance().getModContainer("lastact").orElseThrow();
         version=container.getMetadata().getVersion().getFriendlyString();
+        showVersion=settings.changedVersion(version);
         updatesAtLaunch=settings.updates;
         if(updatesAtLaunch){
             updateStatus="Checking for updates…";
             var files=container.getOrigin().getPaths();
             if(files.size()==1) Updater.start(files.getFirst(),version,message->{
-                System.out.println("[Last Act] "+message);
+                System.out.println("[CrystalOreo] "+message);
                 updateStatus=message.contains("skipped")?"Update check unavailable. See latest.log.":message;
-            });
+            },value->update=value);
             else updateStatus="Development build. Updates disabled.";
         }
+    }
+
+    public static float crystalScale(){return settings==null?1:settings.crystalPercent/100f;}
+    public static float focusAmount(){return amount;}
+    public static void indicator(DrawContext ctx){
+        Updater.Notice notice=update;
+        if(notice==null && !showVersion)return;
+        MinecraftClient mc=MinecraftClient.getInstance();
+        if(mc.currentScreen!=null || mc.world==null || mc.options.hudHidden)return;
+        long now=System.nanoTime();
+        if(notice==null){
+            if(noticeStarted==0)noticeStarted=now;
+            if(now-noticeStarted>6_000_000_000L){showVersion=false;return;}
+            badge(ctx,"CrystalOreo "+version+" installed",0xff74efe1,false);
+            return;
+        }
+        if(displayed!=notice){displayed=notice;noticeStarted=now;}
+        boolean small=now-noticeStarted>8_000_000_000L;
+        int accent=notice.phase()==Updater.Phase.RETRY?0xffffc26b:0xff74efe1;
+        String state=switch(notice.phase()){
+            case DOWNLOADING -> "Downloading";
+            case READY -> "Installs on exit";
+            case RETRY -> "Retry next launch";
+        };
+        String label=small?"↑ "+notice.version():"CrystalOreo "+notice.version()+" · "+state;
+        badge(ctx,label,accent,small);
+    }
+    private static void badge(DrawContext ctx,String label,int accent,boolean small){
+        MinecraftClient mc=MinecraftClient.getInstance();
+        int right=14+mc.textRenderer.getWidth(label);
+        ctx.fill(4,4,right,19,0xbd101220);
+        ctx.fill(4,4,6,19,accent);
+        ctx.drawTextWithShadow(mc.textRenderer,label,10,8,small?accent:0xffecfffe);
     }
 
     private static MinecraftClient game(){
         MinecraftClient mc=MinecraftClient.getInstance();
         if(level.get()!=mc.world){
-            level=new WeakReference<>(mc.world); kills.clear(); acts.clear();
+            level=new WeakReference<>(mc.world); kills.clear(); acts.clear(); release();
         }
         return mc;
     }
@@ -105,6 +148,7 @@ public final class LastAct implements ClientModInitializer {
     public static boolean key(long window,int key,int modifiers){
         if(settings==null || key!=settings.menuKey || (modifiers & 14)!=0)return false;
         MinecraftClient mc=game();
+        if(mc.currentScreen instanceof Panel panel){panel.close();return true;}
         if(mc.player==null || mc.world==null || mc.currentScreen!=null ||
            mc.getOverlay()!=null || mc.getWindow().getHandle()!=window)return false;
         if((modifiers&GLFW.GLFW_MOD_SHIFT)!=0){
@@ -122,13 +166,15 @@ public final class LastAct implements ClientModInitializer {
         Vec3d pos=eye.add(-4.6*Math.sin(yaw),dy-(settings.compact?.96:1.56),4.6*Math.cos(yaw));
         acts.removeIf(a->a.victim==null);
         play(mc,id,pos,null);
-        mc.player.sendMessage(Text.literal("§b"+(id+1)+"/15  §f"+Scenes.NAMES[id]),true);
+        mc.player.sendMessage(Text.literal("§b"+(id+1)+"/"+Scenes.NAMES.length+"  §f"+Scenes.NAMES[id]),true);
     }
     private static void play(MinecraftClient mc,int id,Vec3d pos,OtherClientPlayerEntity victim){
         Vec3d view=mc.gameRenderer.getCamera().getCameraPos().subtract(pos);
         if(acts.size()>=4)acts.removeFirst();
-        acts.add(new Act(id,pos,Math.atan2(view.x,view.z),victim));
-        if(settings.sound)cue(mc.world,pos,id,false);
+        Act act=new Act(id,pos,Math.atan2(view.x,view.z),victim,mc);
+        acts.add(act);
+        if(act.lead>0)focus=act;
+        else release();
     }
     private static final class Act {
         final int id;
@@ -136,12 +182,51 @@ public final class LastAct implements ClientModInitializer {
         final double yaw;
         final WeakReference<OtherClientPlayerEntity> victim;
         final long start=System.nanoTime();
-        boolean impact;
-        Act(int id,Vec3d pos,double yaw,OtherClientPlayerEntity player){
+        final double length,scale;
+        final float initialYaw,initialPitch;
+        double lead;
+        boolean impact,opening,heldAttack,heldUse;
+        Act(int id,Vec3d pos,double yaw,OtherClientPlayerEntity player,MinecraftClient mc){
             this.id=id;this.pos=pos;this.yaw=yaw;
             victim=player==null?null:new WeakReference<>(player);
+            length=Scenes.SECONDS[id]*settings.lengthPercent/100.;
+            scale=settings.compact?.58:1;
+            lead=settings.focus?Focus.LEAD:0;
+            initialYaw=mc.player.getYaw(); initialPitch=mc.player.getPitch();
+            heldAttack=mc.options.attackKey.isPressed(); heldUse=mc.options.useKey.isPressed();
         }
-        double progress(long now){return (now-start)*1e-9/Scenes.SECONDS[id];}
+        double elapsed(long now){return (now-start)*1e-9;}
+        double progress(long now){return Math.max(0,(elapsed(now)-lead)/length);}
+    }
+    private static void release(){
+        if(focus!=null)focus.lead=Math.min(focus.lead,focus.elapsed(System.nanoTime()));
+        focus=null;
+        amount=0;
+    }
+    public static void frameCamera(){
+        if(focus==null)return;
+        MinecraftClient mc=game();
+        Act a=focus;
+        if(a==null)return;
+        long now=System.nanoTime();
+        if(!settings.focus || mc.player==null || !mc.player.isAlive() || mc.player.isSleeping()
+                || mc.currentScreen!=null || !mc.isWindowFocused() || mc.getCameraEntity()!=mc.player
+                || a.progress(now)>=1 || Focus.moved(a.initialYaw,a.initialPitch,mc.player.getYaw(),mc.player.getPitch())
+                || (!a.heldAttack && mc.options.attackKey.isPressed())
+                || (!a.heldUse && mc.options.useKey.isPressed())){
+            release();
+            return;
+        }
+        a.heldAttack=mc.options.attackKey.isPressed(); a.heldUse=mc.options.useKey.isPressed();
+        amount=(float)Focus.weight(a.elapsed(now),a.length);
+        Camera camera=mc.gameRenderer.getCamera();
+        Vec3d delta=a.pos.subtract(camera.getCameraPos());
+        double center=1.42+.32*Fx.smooth(0,.26,a.progress(now));
+        Focus.Frame frame=Focus.compose(delta.x,delta.y+center*a.scale,delta.z,camera.getYaw(),camera.getPitch(),amount,a.scale);
+        CameraAccess access=(CameraAccess)camera;
+        access.lastact$setRotation(frame.yaw(),frame.pitch());
+        float pullback=access.lastact$clipToSpace(frame.pullback());
+        access.lastact$moveBy(-pullback,0,0);
     }
     public static boolean replaced(Entity player){
         if(acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p) || !p.isDead())return false;
@@ -153,16 +238,21 @@ public final class LastAct implements ClientModInitializer {
         MinecraftClient mc=game();
         if(mc.world==null || acts.isEmpty())return;
         long now=System.nanoTime();
+        if(amount>0)Stage.dim(buffers,mc.gameRenderer.getCamera().getRotation(),amount);
         Stage.begin();
         for(Iterator<Act> it=acts.iterator();it.hasNext();){
             Act a=it.next();
             double t=a.progress(now);
             if(t>=1){it.remove();continue;}
+            if(!a.opening && a.elapsed(now)>=a.lead){
+                a.opening=true;
+                if(settings.sound)cue(mc.world,a.pos,a.id,false);
+            }
             if(!a.impact && t>=Scenes.IMPACT[a.id]){
                 a.impact=true;
                 if(settings.sound)cue(mc.world,a.pos,a.id,true);
             }
-            Stage.draw(a.id,t,a.pos,camera,a.yaw,settings.compact?.58:1);
+            Stage.draw(a.id,t,a.pos,camera,a.yaw,a.scale);
         }
         Stage.flush(buffers);
     }
@@ -182,7 +272,17 @@ public final class LastAct implements ClientModInitializer {
             case 11 -> hit?BLOCK_BEACON_DEACTIVATE:BLOCK_PISTON_CONTRACT;
             case 12 -> hit?ITEM_MACE_SMASH_GROUND_HEAVY:BLOCK_CONDUIT_ATTACK_TARGET;
             case 13 -> hit?BLOCK_SLIME_BLOCK_FALL:ENTITY_CHICKEN_AMBIENT;
-            default -> hit?ENTITY_FIREWORK_ROCKET_LAUNCH:ENTITY_WIND_CHARGE_THROW;
+            case 14 -> hit?ENTITY_FIREWORK_ROCKET_LAUNCH:ENTITY_WIND_CHARGE_THROW;
+            case 15 -> hit?ENTITY_CAT_HISS:ENTITY_CAT_PURREOW;
+            case 16 -> hit?ENTITY_PLAYER_BURP:BLOCK_SLIME_BLOCK_PLACE;
+            case 17 -> hit?ENTITY_RAVAGER_ROAR:BLOCK_GRINDSTONE_USE;
+            case 18 -> hit?ENTITY_IRON_GOLEM_ATTACK:ENTITY_BREEZE_SHOOT;
+            case 19 -> hit?BLOCK_DISPENSER_LAUNCH:BLOCK_COPPER_BULB_TURN_ON;
+            case 20 -> hit?BLOCK_AMETHYST_CLUSTER_BREAK:BLOCK_BELL_USE;
+            case 21 -> hit?ITEM_FIRECHARGE_USE:ENTITY_ENDER_DRAGON_FLAP;
+            case 22 -> hit?ITEM_MACE_SMASH_GROUND_HEAVY:BLOCK_CONDUIT_AMBIENT_SHORT;
+            case 23 -> hit?ENTITY_RABBIT_AMBIENT:ENTITY_EVOKER_CAST_SPELL;
+            default -> hit?BLOCK_ANVIL_LAND:BLOCK_ENCHANTMENT_TABLE_USE;
         };
         float pitch=switch(id){case 3,10,13->1.45f;case 1,4,5,12->.72f;default->1.1f;};
         world.playSoundClient(pos.x,pos.y+.85,pos.z,sound,SoundCategory.PLAYERS,hit?.55f:.32f,pitch,false);

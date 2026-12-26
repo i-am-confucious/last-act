@@ -6,22 +6,43 @@ import java.util.Properties;
 import net.fabricmc.loader.api.FabricLoader;
 
 final class Settings {
-    private final Path path=FabricLoader.getInstance().getConfigDir().resolve("lastact.properties");
+    private final Path path;
     private final Properties props=new Properties();
+    private final boolean existing;
     int selected=0,menuKey=75;
+    int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
+    boolean focus=true;
     boolean shuffle=true,enabled=true,sound=true,updates=true,compact=false;
     boolean saved=true;
 
     Settings(){
-        if(Files.isRegularFile(path)){
+        this(FabricLoader.getInstance().getConfigDir().resolve("lastact.properties"));
+    }
+    Settings(Path path){
+        this.path=path;
+        existing=Files.isRegularFile(path);
+        if(existing){
             try(var in=Files.newInputStream(path)){
                 props.load(in);
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
                 sound=flag("sound",true); updates=flag("updates",true); compact=flag("compact",false);
-                selected=Math.clamp(Integer.parseInt(props.getProperty("selected","0")),0,Scenes.NAMES.length-1);
-                menuKey=Math.clamp(Integer.parseInt(props.getProperty("menuKey","75")),32,348);
+                focus=flag("focus",true);
+                crystalPercent=number("crystalPercent",100,25,200);
+                lengthPercent=number("lengthPercent",Scenes.DEFAULT_LENGTH,100,200);
+                selected=number("selected",0,0,Scenes.NAMES.length-1);
+                menuKey=number("menuKey",75,32,348);
             }catch(IOException | IllegalArgumentException e){saved=false;}
         }else save();
+    }
+    boolean changedVersion(String version){
+        if(!saved || version.equals(props.getProperty("lastVersion")))return false;
+        props.setProperty("lastVersion",version);
+        save();
+        return existing;
+    }
+    private int number(String name,int fallback,int min,int max){
+        try{return Math.clamp(Integer.parseInt(props.getProperty(name,"")),min,max);}
+        catch(NumberFormatException ignored){return fallback;}
     }
     private boolean flag(String name,boolean fallback){
         return Boolean.parseBoolean(props.getProperty(name,String.valueOf(fallback)));
@@ -30,6 +51,9 @@ final class Settings {
         props.setProperty("shuffle",String.valueOf(shuffle));
         props.setProperty("selected",String.valueOf(selected));
         props.setProperty("enabled",String.valueOf(enabled));
+        props.setProperty("focus",String.valueOf(focus));
+        props.setProperty("crystalPercent",String.valueOf(crystalPercent));
+        props.setProperty("lengthPercent",String.valueOf(lengthPercent));
         props.setProperty("compact",String.valueOf(compact));
         props.setProperty("sound",String.valueOf(sound));
         props.setProperty("updates",String.valueOf(updates));
@@ -37,7 +61,7 @@ final class Settings {
         try {
             Files.createDirectories(path.getParent());
             try(var out=Files.newOutputStream(path)){
-                props.store(out,"Last Act | menuKey is a GLFW key code. 75 = K. Update changes take effect on launch.");
+                props.store(out,"CrystalOreo | menuKey is a GLFW key code. 75 = K. Update changes take effect on launch.");
             }
             saved=true;
         }catch(IOException e){saved=false;}
