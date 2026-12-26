@@ -39,7 +39,8 @@ public final class InfoScreen extends Screen {
     private static final long SECOND=1_000_000_000L,CHAPTER=8*SECOND;
     enum Movie {
         MOD("guide","Guide","Mod guide",0xff85f6e0,1.4,
-                "Finishers","PvP controls","Oreo Mode","Oreo Grove","Cookie powers","Quick controls"),
+                "Finishers","PvP controls","Oreo Mode","Oreo Grove",
+                "Eight landmarks","World scale","Cookie powers","Quick controls"),
         LORE("lore","Origin","The Last Thread",0xffffc18b,22.3,
                 "White Fire","The Split","The Survivor","Three Winters","The Signal","The Choice","The Bridge","The First Flower");
 
@@ -51,7 +52,8 @@ public final class InfoScreen extends Screen {
         final String[] chapters;
         Movie(String file,String video,String label,int color,double posterTime,String... chapters){
             path="/tour/"+file;
-            hd=URI.create("https://github.com/i-am-confucious/last-act/releases/download/v1.7.0/OreoCraft-"+video+".mp4");
+            String release=file.equals("guide")?"v1.7.1":"v1.7.0";
+            hd=URI.create("https://github.com/i-am-confucious/last-act/releases/download/"+release+"/OreoCraft-"+video+".mp4");
             poster=Identifier.of("lastact","dynamic/"+file+"_poster");
             this.label=label;
             this.color=color;

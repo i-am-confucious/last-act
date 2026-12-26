@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "name": "OreoCraft",
   "description": "Create an Oreo Grove singleplayer world from the title screen with K. In game, K opens settings and Ctrl + K toggles the client effects.",
   "environment": "client",

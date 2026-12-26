@@ -51,7 +51,7 @@ def sources(folder):
 
 def include_films(files, resources):
     """Check the player's seek table and payload before packing a signed update."""
-    for stem, seconds in (('guide', 48), ('lore', 64)):
+    for stem, seconds in (('guide', 64), ('lore', 64)):
         root = 'tour/' + stem
         for suffix in ('.idx', '.mjpg', '.ogg'):
             files[root + suffix] = (resources / (root + suffix)).read_bytes()

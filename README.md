@@ -25,11 +25,15 @@ In a world, open **K → Info**. Both films play offline from compact copies in 
 | In game | Film | Length | Full MP4 |
 | --- | --- | --- | --- |
 | **K → Info → Lore** | The Last Thread | 64 seconds | [OreoCraft-Origin.mp4](https://github.com/i-am-confucious/last-act/releases/download/v1.7.0/OreoCraft-Origin.mp4) · 1080p, 24 fps |
-| **K → Info → Mod** | Mod Guide | 48 seconds | [OreoCraft-Guide.mp4](https://github.com/i-am-confucious/last-act/releases/download/v1.7.0/OreoCraft-Guide.mp4) · 720p, 30 fps |
+| **K → Info → Mod** | Mod Guide | 64 seconds | [OreoCraft-Guide.mp4](https://github.com/i-am-confucious/last-act/releases/download/v1.7.1/OreoCraft-Guide.mp4) · 720p, 30 fps |
 
 **Lore** follows a miner who mistakes a seam of white fire between two slabs of blackstone for ore. One swing splits the world into eight lands and leaves the fire in his chest. Three winters later, Oreo sees a signal through the Mint Arch.
 
-**Mod** shows the finisher menu, PvP sliders, Oreo Mode, the Grove, cookie powers and quick controls.
+**Mod** shows the finisher menu, PvP sliders, Oreo Mode, the Grove, cookie powers and quick controls. At **0:32**, the camera pulls back from a miner on a cookie to all eight landmarks. The miniature uses terrain and biome samples from seed `104732`, with enlarged landmarks at their measured positions. Distances are straight lines along the ground from spawn to each structure’s center.
+
+[![The miner, the eight landmarks near spawn and the world border](images/world-scale.jpg)](https://github.com/i-am-confucious/last-act/releases/download/v1.7.1/OreoCraft-World-Scale.mp4)
+
+At **0:40**, the view expands to the world border. The distant terrain is illustrative. Minecraft generates the actual terrain as you explore. [Watch just the 16-second zoom](https://github.com/i-am-confucious/last-act/releases/download/v1.7.1/OreoCraft-World-Scale.mp4).
 
 Use **Previous** or **Next** to jump chapters, **Space** to pause or resume, and **←** or **→** to skip five seconds. You can also drag the timeline. If the player says **Silent**, check OreoCraft’s **Sound** switch and Minecraft’s master volume.
 
@@ -54,7 +58,7 @@ Visiting all eight **biomes** completes **Eight Lands, One Heart**. You receive 
 
 The Berry Beacon flashes three times in the film. Oreo recognizes his lost brother’s signal. On your first discovery of the **First Flower** in the game, look up at its center. If the lantern is intact, it answers with three flashes and chimes, nine game ticks apart. Oreo survived.
 
-These locations are for a new 1.7.0 Grove on the default seed, starting at spawn. In Creative, use the command in each row to find that landmark from your current position on any seed. The lantern coordinates mark solid blocks. Approach from the side.
+These locations are for a new 1.7.0 or 1.7.1 Grove on the default seed, starting at spawn. In Creative, use the command in each row to find that landmark from your current position on any seed. The lantern coordinates mark solid blocks. Approach from the side.
 
 | Biome | Landmark | Structure X, Z | Lantern X, Y, Z | Command |
 | --- | --- | --- | --- | --- |
@@ -149,7 +153,7 @@ Press **K → Edit rotation → Clear**, check the finishers you want, then pres
 
 ## Updating OreoCraft, CrystalOreo or Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** in a world. Wait for **Installs on exit** or **Restart for 1.7.0**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.7.0** in the in-game K menu. Your original file name, selected effects and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** in a world. Wait for **Installs on exit** or **Restart for 1.7.1**, quit Minecraft completely, wait a few seconds and reopen it. Look for **1.7.1** in the in-game K menu. Your original file name, selected effects and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with OreoCraft. Keep only one copy. The JARs with older names keep update and download links working. All contain identical code.
 
