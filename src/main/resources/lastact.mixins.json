@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.lastact.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["PlayListener", "RenderWorld", "RenderPlayer", "KeyboardHook", "LayerFactory", "PipelineAccess"],
+  "injectors": {"defaultRequire": 1}
+}

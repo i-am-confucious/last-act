@@ -1,0 +1,14 @@
+/build/
+*.pk8
+*.key
+*.p12
+*.class
+*.jar
+*.bak
+*.tmp
+*.properties
+.idea/
+.vscode/
+__pycache__/
+.classes/
+.DS_Store

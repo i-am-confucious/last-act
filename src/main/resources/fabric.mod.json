@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "lastact",
+  "version": "1.0.0",
+  "name": "Last Act",
+  "description": "Fifteen local PvP finishers. Press K in a world to preview and select.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.lastact.LastAct"] },
+  "mixins": ["lastact.mixins.json"],
+  "contact": {
+    "sources": "https://github.com/i-am-confucious/last-act",
+    "issues": "https://github.com/i-am-confucious/last-act/issues"
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}

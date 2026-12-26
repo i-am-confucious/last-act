@@ -1,0 +1,190 @@
+package dev.lastact;
+
+import dev.lastact.update.Updater;
+import java.lang.ref.WeakReference;
+import java.util.*;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityStatuses;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.packet.s2c.play.*;
+import net.minecraft.sound.*;
+import static net.minecraft.sound.SoundEvents.*;
+import net.minecraft.text.*;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
+
+public final class LastAct implements ClientModInitializer {
+    static Settings settings;
+    static String version;
+    static boolean updatesAtLaunch;
+    static volatile String updateStatus="Updates disabled.";
+    private static final KillTracker<OtherClientPlayerEntity> kills=new KillTracker<>();
+    private static final List<Act> acts=new ArrayList<>();
+    private static final List<Integer> bag=new ArrayList<>();
+    private static int previous=-1, quick=0;
+    private static WeakReference<ClientWorld> level=new WeakReference<>(null);
+
+    @Override public void onInitializeClient(){
+        settings=new Settings();
+        var container=FabricLoader.getInstance().getModContainer("lastact").orElseThrow();
+        version=container.getMetadata().getVersion().getFriendlyString();
+        updatesAtLaunch=settings.updates;
+        if(updatesAtLaunch){
+            updateStatus="Checking for updates…";
+            var files=container.getOrigin().getPaths();
+            if(files.size()==1) Updater.start(files.getFirst(),version,message->{
+                System.out.println("[Last Act] "+message);
+                updateStatus=message.contains("skipped")?"Update check unavailable. See latest.log.":message;
+            });
+            else updateStatus="Development build. Updates disabled.";
+        }
+    }
+
+    private static MinecraftClient game(){
+        MinecraftClient mc=MinecraftClient.getInstance();
+        if(level.get()!=mc.world){
+            level=new WeakReference<>(mc.world); kills.clear(); acts.clear();
+        }
+        return mc;
+    }
+
+    public static void damage(EntityDamageS2CPacket p){
+        MinecraftClient mc=game();
+        if(mc.world==null || mc.player==null || !settings.enabled)return;
+        if(mc.world.getEntityById(p.entityId()) instanceof OtherClientPlayerEntity victim){
+            kills.damage(victim,p.sourceCauseId()==mc.player.getId(),System.nanoTime());
+        }
+    }
+    static boolean names(Object arg,PlayerEntity target){
+        if(arg instanceof Text t){
+            if(t.getStyle().getHoverEvent() instanceof HoverEvent.ShowEntity ref)
+                return ref.entity().uuid.equals(target.getUuid());
+            return t.getString().equals(target.getGameProfile().name());
+        }
+        return arg instanceof String name && name.equals(target.getGameProfile().name());
+    }
+    public static void message(Text text){
+        if(!(text.getContent() instanceof TranslatableTextContent tr))return;
+        if(!tr.getKey().startsWith("death.attack.") && !tr.getKey().startsWith("death.fell."))return;
+        MinecraftClient mc=game();
+        Object[] args=tr.getArgs();
+        if(args.length<1 || mc.world==null || mc.player==null || !settings.enabled)return;
+        for(var player:mc.world.getPlayers()){
+            if(player instanceof OtherClientPlayerEntity victim && names(args[0],victim)){
+                kills.credit(victim,args.length>1 && names(args[1],mc.player),System.nanoTime());
+                return;
+            }
+        }
+    }
+    public static void status(EntityStatusS2CPacket p){
+        byte event=p.getStatus();
+        if(event!=EntityStatuses.USE_TOTEM_OF_UNDYING &&
+           event!=EntityStatuses.PLAY_DEATH_SOUND_OR_ADD_PROJECTILE_HIT_PARTICLES)return;
+        MinecraftClient mc=game();
+        if(mc.world==null || mc.player==null || !settings.enabled)return;
+        if(!(p.getEntity(mc.world) instanceof OtherClientPlayerEntity victim))return;
+        if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){kills.reset(victim);return;}
+        if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player))
+            play(mc,settings.shuffle?next():settings.selected,victim.getEntityPos(),victim);
+    }
+
+    static int next(){
+        if(bag.isEmpty()){
+            for(int i=0;i<Scenes.NAMES.length;i++)bag.add(i);
+            Collections.shuffle(bag);
+            if(bag.getLast()==previous)Collections.swap(bag,0,bag.size()-1);
+        }
+        return previous=bag.removeLast();
+    }
+    public static boolean key(long window,int key,int modifiers){
+        if(settings==null || key!=settings.menuKey || (modifiers & 14)!=0)return false;
+        MinecraftClient mc=game();
+        if(mc.player==null || mc.world==null || mc.currentScreen!=null ||
+           mc.getOverlay()!=null || mc.getWindow().getHandle()!=window)return false;
+        if((modifiers&GLFW.GLFW_MOD_SHIFT)!=0){
+            preview(quick); quick=(quick+1)%Scenes.NAMES.length;
+        }else mc.setScreen(new Panel(settings));
+        return true;
+    }
+    static void preview(int id){
+        MinecraftClient mc=game();
+        if(mc.world==null || mc.player==null)return;
+        var camera=mc.gameRenderer.getCamera();
+        Vec3d eye=camera.getCameraPos();
+        double yaw=Math.toRadians(camera.getYaw());
+        double dy=Math.clamp(-4.6*Math.tan(Math.toRadians(camera.getPitch())),-2.0,2.0);
+        Vec3d pos=eye.add(-4.6*Math.sin(yaw),dy-(settings.compact?.96:1.56),4.6*Math.cos(yaw));
+        acts.removeIf(a->a.victim==null);
+        play(mc,id,pos,null);
+        mc.player.sendMessage(Text.literal("§b"+(id+1)+"/15  §f"+Scenes.NAMES[id]),true);
+    }
+    private static void play(MinecraftClient mc,int id,Vec3d pos,OtherClientPlayerEntity victim){
+        Vec3d view=mc.gameRenderer.getCamera().getCameraPos().subtract(pos);
+        if(acts.size()>=4)acts.removeFirst();
+        acts.add(new Act(id,pos,Math.atan2(view.x,view.z),victim));
+        if(settings.sound)cue(mc.world,pos,id,false);
+    }
+    private static final class Act {
+        final int id;
+        final Vec3d pos;
+        final double yaw;
+        final WeakReference<OtherClientPlayerEntity> victim;
+        final long start=System.nanoTime();
+        boolean impact;
+        Act(int id,Vec3d pos,double yaw,OtherClientPlayerEntity player){
+            this.id=id;this.pos=pos;this.yaw=yaw;
+            victim=player==null?null:new WeakReference<>(player);
+        }
+        double progress(long now){return (now-start)*1e-9/Scenes.SECONDS[id];}
+    }
+    public static boolean replaced(Entity player){
+        if(acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p) || !p.isDead())return false;
+        for(Act a:acts)if(a.victim!=null && a.victim.get()==p && a.progress(System.nanoTime())<1)return true;
+        return false;
+    }
+    public static void render(VertexConsumerProvider.Immediate buffers, Vec3d camera){
+        if(acts.isEmpty())return;
+        MinecraftClient mc=game();
+        if(mc.world==null || acts.isEmpty())return;
+        long now=System.nanoTime();
+        Stage.begin();
+        for(Iterator<Act> it=acts.iterator();it.hasNext();){
+            Act a=it.next();
+            double t=a.progress(now);
+            if(t>=1){it.remove();continue;}
+            if(!a.impact && t>=Scenes.IMPACT[a.id]){
+                a.impact=true;
+                if(settings.sound)cue(mc.world,a.pos,a.id,true);
+            }
+            Stage.draw(a.id,t,a.pos,camera,a.yaw,settings.compact?.58:1);
+        }
+        Stage.flush(buffers);
+    }
+    private static void cue(ClientWorld world,Vec3d pos,int id,boolean hit){
+        SoundEvent sound=switch(id){
+            case 0 -> hit?BLOCK_BEACON_POWER_SELECT:BLOCK_CONDUIT_ACTIVATE;
+            case 1 -> hit?ENTITY_IRON_GOLEM_ATTACK:BLOCK_PISTON_EXTEND;
+            case 2 -> hit?BLOCK_ENDER_CHEST_CLOSE:BLOCK_ENDER_CHEST_OPEN;
+            case 3 -> hit?ENTITY_CHICKEN_EGG:BLOCK_SLIME_BLOCK_PLACE;
+            case 4 -> hit?BLOCK_ANVIL_LAND:BLOCK_BELL_USE;
+            case 5 -> hit?ITEM_CHORUS_FRUIT_TELEPORT:BLOCK_CONDUIT_AMBIENT_SHORT;
+            case 6 -> hit?ENTITY_LIGHTNING_BOLT_IMPACT:ENTITY_ENDER_DRAGON_FLAP;
+            case 7 -> hit?ENTITY_PLAYER_ATTACK_SWEEP:ITEM_TRIDENT_RETURN;
+            case 8 -> hit?BLOCK_AMETHYST_BLOCK_BREAK:BLOCK_AMETHYST_BLOCK_CHIME;
+            case 9 -> hit?ENTITY_ENDER_DRAGON_GROWL:ENTITY_PLAYER_SPLASH_HIGH_SPEED;
+            case 10 -> hit?ENTITY_EXPERIENCE_ORB_PICKUP:BLOCK_CHAIN_BREAK;
+            case 11 -> hit?BLOCK_BEACON_DEACTIVATE:BLOCK_PISTON_CONTRACT;
+            case 12 -> hit?ITEM_MACE_SMASH_GROUND_HEAVY:BLOCK_CONDUIT_ATTACK_TARGET;
+            case 13 -> hit?BLOCK_SLIME_BLOCK_FALL:ENTITY_CHICKEN_AMBIENT;
+            default -> hit?ENTITY_FIREWORK_ROCKET_LAUNCH:ENTITY_WIND_CHARGE_THROW;
+        };
+        float pitch=switch(id){case 3,10,13->1.45f;case 1,4,5,12->.72f;default->1.1f;};
+        world.playSoundClient(pos.x,pos.y+.85,pos.z,sound,SoundCategory.PLAYERS,hit?.55f:.32f,pitch,false);
+    }
+}
