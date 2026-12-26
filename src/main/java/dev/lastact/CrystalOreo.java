@@ -5,6 +5,7 @@ import dev.lastact.mixin.CameraAccess;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.Camera;
 import java.lang.ref.WeakReference;
+import java.nio.file.Path;
 import java.util.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -25,7 +26,8 @@ import org.lwjgl.glfw.GLFW;
 public final class CrystalOreo implements ClientModInitializer {
     static Settings settings;
     static String version;
-    static boolean updatesAtLaunch;
+    private static Path installedJar;
+    private static final ReturnCheck returnCheck=new ReturnCheck();
     static volatile String updateStatus="Updates disabled.";
     private static volatile Updater.Notice update;
     private static Updater.Notice displayed;
@@ -44,16 +46,29 @@ public final class CrystalOreo implements ClientModInitializer {
         var container=FabricLoader.getInstance().getModContainer("lastact").orElseThrow();
         version=container.getMetadata().getVersion().getFriendlyString();
         showVersion=settings.changedVersion(version);
-        updatesAtLaunch=settings.updates;
-        if(updatesAtLaunch){
-            updateStatus="Checking for updates…";
-            var files=container.getOrigin().getPaths();
-            if(files.size()==1) Updater.start(files.getFirst(),version,message->{
-                System.out.println("[CrystalOreo] "+message);
-                updateStatus=message.contains("skipped")?"Update check unavailable. See latest.log.":message;
-            },value->update=value);
-            else updateStatus="Development build. Updates disabled.";
-        }
+        var files=container.getOrigin().getPaths();
+        if(files.size()==1)installedJar=files.getFirst();
+        if(settings.updates)checkNow();
+    }
+    public static void windowFocus(boolean focused){
+        if(settings!=null && returnCheck.changed(focused,System.currentTimeMillis()) && canCheck())checkNow();
+    }
+    static boolean canCheck(){
+        return settings.updates && installedJar!=null && !Updater.busyOrQueued();
+    }
+    static void checkNow(){
+        if(installedJar==null){updateStatus="Development build. Updates disabled.";return;}
+        if(!canCheck())return;
+        updateStatus="Checking for updates…";
+        Updater.start(installedJar,version,message->{
+            System.out.println("[CrystalOreo] "+message);
+            if(message.contains("up to date"))update=null;
+            updateStatus=message.contains("skipped")?"Check failed. See latest.log.":message;
+        },value->update=value);
+    }
+    static String statusText(){
+        if(!settings.updates && !Updater.busyOrQueued())return "Automatic checks off.";
+        return updateStatus;
     }
 
     public static float crystalScale(){return settings==null?1:settings.crystalPercent/100f;}
@@ -76,7 +91,7 @@ public final class CrystalOreo implements ClientModInitializer {
         String state=switch(notice.phase()){
             case DOWNLOADING -> "Downloading";
             case READY -> "Installs on exit";
-            case RETRY -> "Retry next launch";
+            case RETRY -> "Retry in settings";
         };
         String label=small?"↑ "+notice.version():"CrystalOreo "+notice.version()+" · "+state;
         badge(ctx,label,accent,small);

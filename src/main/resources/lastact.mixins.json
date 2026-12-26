@@ -4,6 +4,6 @@
   "package": "dev.lastact.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": ["PlayListener", "RenderWorld", "RenderPlayer", "KeyboardHook", "LayerFactory", "PipelineAccess",
-             "CrystalModel", "Hud", "CameraAccess", "CameraHook"],
+             "CrystalModel", "Hud", "CameraAccess", "CameraHook", "WindowFocus"],
   "injectors": {"defaultRequire": 1}
 }

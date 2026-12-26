@@ -23,11 +23,13 @@ public final class Updater {
     private static final String REPO = "/i-am-confucious/last-act/releases/";
     private static final String ASSET = "last-act-" + GAME;
     private static final int MAX_JAR = 8 * 1024 * 1024;
-    private static final AtomicBoolean STARTED = new AtomicBoolean();
+    private static final AtomicBoolean ACTIVE = new AtomicBoolean();
 
     private Updater() {}
 
-    /** Called only when automatic updates are enabled. Status runs off the render thread. */
+    public static boolean busyOrQueued(){return ACTIVE.get();}
+
+    /** Checks never overlap. Once an upgrade is queued this process never schedules another. */
     public static void start(Path jar, String currentVersion, Consumer<String> status) {
         start(jar,currentVersion,status,notice->{});
     }
@@ -36,9 +38,10 @@ public final class Updater {
     public record Notice(String version, Phase phase) {}
 
     public static void start(Path jar, String currentVersion, Consumer<String> status, Consumer<Notice> notify) {
-        if (!STARTED.compareAndSet(false, true)) return;
+        if (!ACTIVE.compareAndSet(false, true)) return;
         Thread.ofPlatform().daemon().name("CrystalOreo update check").start(() -> {
             String available=null;
+            boolean queued=false;
             try {
                 Path target = jar.toAbsolutePath().normalize();
                 String installed = sha256(readJar(target));
@@ -61,11 +64,14 @@ public final class Updater {
                         System.err.println("CrystalOreo update skipped. " + e.getMessage());
                     }
                 }, "CrystalOreo update on exit"));
+                queued=true;
                 notify.accept(new Notice(available,Phase.READY));
                 status.accept("CrystalOreo " + release.version() + " verified. Installs on exit.");
             } catch (Exception e) {
                 if(available!=null)notify.accept(new Notice(available,Phase.RETRY));
                 status.accept("CrystalOreo update check skipped. " + e.getMessage());
+            } finally {
+                if(!queued)ACTIVE.set(false);
             }
         });
     }

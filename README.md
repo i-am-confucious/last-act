@@ -8,7 +8,7 @@ CrystalOreo plays a 3D finisher where a defeated opponent stood. A glowing figur
 
 ## Upgrading from Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft while online and wait for the update status in the **K** menu. Close the game normally, wait a few seconds and reopen it. Look for **CrystalOreo 1.1.0**. Your original file name, selected effect and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft while online and wait for the update status in the **K** menu. Close the game normally, wait a few seconds and reopen it. Look for **CrystalOreo 1.1.1**. Your original file name, selected effect and settings are preserved.
 
 For a manual upgrade, close the game and **replace** the old JAR with CrystalOreo. Keep only one copy. The two JAR names on the release page contain identical code. The older name keeps automatic updates working.
 
@@ -36,7 +36,8 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | **Kills** | Enable or disable automatic playback. Previews still work. |
 | **FX** | Use smaller effects for close fights or return to full size. |
 | **Sound** | Toggle the local start and impact sounds. They use the Players volume slider. |
-| **Updates** | Change automatic update checks starting with the next launch. |
+| **Check now** | With Updates on, check GitHub immediately. This button is disabled during a check or when an update is already queued. |
+| **Updates** | Check at launch and after Minecraft regains focus following at least an hour in the background. An update already queued still installs on exit. |
 
 Focus frames the scene over 0.42 seconds. Your character's aim stays unchanged, so the crosshair hides while the camera moves. Turn the mouse, press attack or use, or open a screen to release the camera early. The scene keeps playing. A wall can limit camera travel. Leave Focus off if you prefer an uninterrupted view during PvP.
 
@@ -52,7 +53,7 @@ If previews work but a kill doesn't, note the server mode, whether a totem poppe
 
 ## Updates
 
-Automatic checks are on by default. Once per launch the mod requests this project's latest release manifest from GitHub. It sends no player names, chat, server list, or gameplay data. GitHub receives the ordinary web request. A newer matching release must pass Ed25519 signature and SHA-256 checks. A small upper-left indicator shows the update status and shrinks after eight seconds. The K menu keeps the details available.
+Automatic checks are on by default. The mod requests the latest release manifest from GitHub at launch and once when you return after at least an hour in the background. It does not poll during active play. It sends no player names, chat, server list, or gameplay data. GitHub receives the ordinary web request. A newer matching release must pass Ed25519 signature and SHA-256 checks. A small upper-left indicator shows the update status and shrinks after eight seconds. The K menu keeps the details available.
 
 On normal exit a local Java helper waits for the game to close, verifies the download again and replaces only this JAR. The previous version remains beside it with a `.bak` extension. Settings stay in `config/lastact.properties`. An offline or failed check leaves the mod in place. See [release and rollback instructions](tools/README.md).
 

@@ -41,6 +41,13 @@ public final class SceneTests {
     }
     public static void main(String[] args) throws Exception {
         settings();camera();
+        var returns=new ReturnCheck();
+        check(!returns.changed(true,0),"initial foreground");
+        check(!returns.changed(false,10) && !returns.changed(true,3_600_009L),"less than an hour");
+        check(!returns.changed(false,4_000_000L) && !returns.changed(false,4_100_000L),"duplicate loss");
+        check(returns.changed(true,7_600_000L),"full hour away");
+        check(!returns.changed(true,8_000_000L) && !returns.changed(true,25_000_000L),"no periodic polling");
+        check(!returns.changed(false,30_000_000L) && returns.changed(true,49_000_000L),"next long absence");
         var k=new KillTracker<Object>();
         Object a=new Object(),b=new Object();
         k.damage(a,true,100);

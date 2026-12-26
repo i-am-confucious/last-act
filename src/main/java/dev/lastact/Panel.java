@@ -13,6 +13,7 @@ import net.minecraft.util.Formatting;
 final class Panel extends Screen {
     private final Settings s;
     private int x,y,w,page=-1,pages;
+    private ButtonWidget check;
     Panel(Settings settings){super(Text.literal("CrystalOreo"));s=settings;}
     @Override public boolean shouldPause(){return false;}
     private ButtonWidget button(int left,int top,int width,String label,Runnable action){
@@ -49,7 +50,11 @@ final class Panel extends Screen {
         control(3,0,"Kills: "+on(s.enabled),"Play effects on player kills. Previews work either way.",()->{s.enabled=!s.enabled;refresh();});
         control(0,1,"Sound: "+on(s.sound),"Play local sound effects.",()->{s.sound=!s.sound;refresh();});
         control(1,1,s.compact?"FX: Small":"FX: Full","Change the size of the finisher.",()->{s.compact=!s.compact;refresh();});
-        control(2,1,"Updates: "+on(s.updates),"Check for signed updates on launch. Changes apply next launch.",()->{s.updates=!s.updates;refresh();});
+        control(2,1,"Updates: "+on(s.updates),"Check on launch and when returning after an hour away. Queued updates install on exit.",()->{
+            s.updates=!s.updates;
+            if(s.updates)CrystalOreo.checkNow();
+            refresh();
+        });
         control(3,1,"Done","Save and close.",this::close);
         int half=(w-48)/2;
         addDrawableChild(new Percent(x+1,y+173,half-2,"Crystals",25,200,s.crystalPercent,
@@ -58,7 +63,11 @@ final class Panel extends Screen {
             v->s.lengthPercent=v,"100% is the original speed. Higher values give you more time to watch."));
         button(x+2*half+1,y+173,46,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Reset both sliders.")));
+        check=button(x+w-71,y+199,70,"Check now",CrystalOreo::checkNow);
+        check.active=CrystalOreo.canCheck();
+        check.setTooltip(Tooltip.of(Text.literal("With Updates on, check GitHub now and install a verified update on exit.")));
     }
+    @Override public void tick(){super.tick();if(check!=null)check.active=CrystalOreo.canCheck();}
     private static final class Percent extends SliderWidget {
         private final int min,max;
         private final String name;
@@ -81,10 +90,10 @@ final class Panel extends Screen {
         if(pages>1)g.drawCenteredTextWithShadow(textRenderer,(page+1)+"/"+pages,x+w-39,y+7,0xffffffff);
         g.drawCenteredTextWithShadow(textRenderer,(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected],
                 width/2+(pages>1?12:0),y+7,0xffecf7ff);
-        String hint=s.shuffle?"Select a scene for Preview. Click Shuffle to pin it.":"The selected scene plays on every kill.";
-        g.drawCenteredTextWithShadow(textRenderer,hint,width/2,y+198,0xffc9d7e6);
-        String status=s.saved?(s.updates==CrystalOreo.updatesAtLaunch?CrystalOreo.updateStatus:"Update setting takes effect next launch."):"Could not save config/lastact.properties";
-        g.drawCenteredTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-5),width/2,y+211,0xff99aabd);
+        String hint=s.shuffle?"Select a scene. Click Shuffle to pin it.":"Pinned scene plays on every kill.";
+        g.drawTextWithShadow(textRenderer,hint,x+3,y+198,0xffc9d7e6);
+        String status=s.saved?CrystalOreo.statusText():"Could not save config/lastact.properties";
+        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-78),x+3,y+211,0xff99aabd);
         super.render(g,mouseX,mouseY,delta);
     }
 }
