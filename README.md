@@ -7,6 +7,7 @@
 <p align="center">
   <strong><a href="https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-1.21.11.jar">Download OreoCraft for Java 1.21.11</a></strong>
   · <a href="https://github.com/i-am-confucious/last-act/releases/latest">Release notes</a>
+  · <a href="#films">Lore and guide</a>
   · <a href="#oreo-grove">Create Oreo Grove</a>
   · <a href="images/anchors.png">Anchor skins</a>
   · <a href="images/gallery.png">All 26 effects</a>
@@ -15,13 +16,60 @@
 
 OreoCraft plays a 3D finisher when you defeat an opponent or die yourself. Opponents become glowing figures. Your own animation uses your current skin. Only you see and hear the effects. The mod requires no server installation. The optional **Auto GG** setting sends a real chat message and starts off.
 
+## Films
+
+[![The Last Thread, three frames showing the white fire seam, Oreo and the Starlight Bridge](images/last-thread.jpg)](https://github.com/i-am-confucious/last-act/releases/download/v1.7.0/OreoCraft-Origin.mp4)
+
+In a world, open **K → Info**. Both films play offline from compact copies in the JAR, with narration, original music and captions. **HD video** asks for confirmation before opening the full MP4 download from GitHub.
+
+| In game | Film | Length | Full MP4 |
+| --- | --- | --- | --- |
+| **K → Info → Lore** | The Last Thread | 64 seconds | [OreoCraft-Origin.mp4](https://github.com/i-am-confucious/last-act/releases/download/v1.7.0/OreoCraft-Origin.mp4) · 1080p, 24 fps |
+| **K → Info → Mod** | Mod Guide | 48 seconds | [OreoCraft-Guide.mp4](https://github.com/i-am-confucious/last-act/releases/download/v1.7.0/OreoCraft-Guide.mp4) · 720p, 30 fps |
+
+**Lore** follows a miner who mistakes a seam of white fire between two slabs of blackstone for ore. One swing splits the world into eight lands and leaves the fire in his chest. Three winters later, Oreo sees a signal through the Mint Arch.
+
+**Mod** shows the finisher menu, PvP sliders, Oreo Mode, the Grove, cookie powers and quick controls.
+
+Use **Previous** or **Next** to jump chapters, **Space** to pause or resume, and **←** or **→** to skip five seconds. You can also drag the timeline. If the player says **Silent**, check OreoCraft’s **Sound** switch and Minecraft’s master volume.
+
 ## Oreo Grove
 
 Press **K on the Minecraft title screen** or go to **Singleplayer → Oreo Grove**. The button says **Grove** on narrower screens. Choose **Creative** or **Survival**, then click **Create new world**. With the default seed `104732`, you start in a clearing between giant cookie plants. Clear the seed field for random terrain.
 
 ![Oreo Grove render with mint and berry wafer canopies, hanging glow berries and a giant cookie flower](images/oreo-grove.png)
 
-The entire Overworld grows as one biome. Six giant plants rise 19–29 blocks above the ground. Follow the twisting vines up through a wafer cap, or look behind a standing cookie flower for its climb. Creative starts on Peaceful with commands enabled. In Survival, expect normal difficulty and no commands.
+The eight lands share one Overworld. Walk or fly between them in any order. Six kinds of giant plants grow in the starting Grove, with seven regional varieties beyond it. Climb the twisting vines through a wafer cap or look behind a standing cookie flower for its climb. Creative starts on Peaceful with commands enabled. Survival starts on Normal with commands off.
+
+### Follow The Last Thread
+
+Open **Advancements → The Last Thread** to track biome visits and landmark discoveries separately. Each biome has a landmark with a sea lantern at its heart. Listen for a signal when you reach the First Flower.
+
+![The First Flower, Milkglass Crescent, Twin Spires, Frozen Tear, Amber Crater, Mint Arch, Berry Beacon and Starlight Bridge](images/eight-lands.png)
+
+Visiting all eight **biomes** completes **Eight Lands, One Heart**. You receive **Oreo’s Heart**, a shimmering sea lantern you can place, plus 200 XP, two minutes of Night Vision and 30 seconds of Glowing. The reward is given once per player. Finding every landmark is optional.
+
+<details>
+<summary>Spoilers · The signal and all eight landmark coordinates for seed 104732</summary>
+
+The Berry Beacon flashes three times in the film. Oreo recognizes his lost brother’s signal. On your first discovery of the **First Flower** in the game, look up at its center. If the lantern is intact, it answers with three flashes and chimes, nine game ticks apart. Oreo survived.
+
+These locations are for a new 1.7.0 Grove on the default seed, starting at spawn. In Creative, use the command in each row to find that landmark from your current position on any seed. The lantern coordinates mark solid blocks. Approach from the side.
+
+| Biome | Landmark | Structure X, Z | Lantern X, Y, Z | Command |
+| --- | --- | --- | --- | --- |
+| Oreo Grove | First Flower | `80, 112` | `80, 99, 107` | `/locate structure lastact:first_flower` |
+| Milkglass Coast | Milkglass Crescent | `256, 0` | `251, 91, -2` | `/locate structure lastact:milkglass_crescent` |
+| Split Peaks | Twin Spires | `-128, -192` | `-124, 111, -192` | `/locate structure lastact:twin_spires` |
+| Sugarfall | Frozen Tear | `-352, -320` | `-352, 138, -314` | `/locate structure lastact:frozen_tear` |
+| Ember Crust | Amber Crater | `-80, -736` | `-80, 78, -742` | `/locate structure lastact:amber_crater` |
+| Mint Hollow | Mint Arch | `256, -896` | `256, 84, -898` | `/locate structure lastact:mint_arch` |
+| Berry Reach | Berry Beacon | `208, -96` | `208, 92, -90` | `/locate structure lastact:berry_beacon` |
+| Starlight Shelf | Starlight Bridge | `224, -368` | `224, 98, -367` | `/locate structure lastact:starlight_bridge` |
+
+</details>
+
+### Cookie companions
 
 Your first visit gives you **24 cookies** and three named animals. More of their kind spawn around the Grove. Use a cookie on an animal to feed it and get a 30-second boost. The same food works for breeding. Craft one wheat with one dark oak log for eight more cookies.
 
@@ -119,6 +167,7 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | Control | Action |
 | --- | --- |
 | **K** | Open the Grove creator at the title screen or the effect menu while in a world. |
+| **Info** | Watch **Lore** or **Mod** offline, skip chapters or open the full MP4 download. |
 | **Ctrl + K** | Turn the client effects, notices and Auto GG off or back on while playing. |
 | **Oreo Mode** | Pause the theme, choose individual effects, clear all or restore Super Duper Double Stuffed Maxx. |
 | **Auto GG** | Set and enable win and loss messages for multiplayer. Off by default. |
@@ -170,7 +219,7 @@ Use JDK 21 on PATH, Python 3.10 or newer and a local copy of Java Edition 1.21.1
 python build.py --test
 ```
 
-The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. The build also generates the self-contained Grove packs and checks new saves, name collisions, all six plant templates and all three animal textures. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no Minecraft classes or textures.
+The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. The build also generates the self-contained Grove packs and checks new saves, name collisions, eight biomes and their landmarks, the flower’s signal marker, six giant plant templates and three animal textures. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no Minecraft classes or textures.
 
 The tests check all 38 switches, texture routing and transparency, player suit selection, cookie colors and motion, totem size settings, win and loss messages, duplicate suppression, anchors, bypass, saved settings, camera timing and collisions, death-screen transitions, skin geometry, kill attribution, shuffle and update verification. Live servers differ in how they report kills and match results.
 

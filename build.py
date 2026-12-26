@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,27 @@ def pack(files, target):
 
 def sources(folder):
     return sorted((ROOT / folder).rglob('*.java'))
+
+def include_films(files, resources):
+    """Check the player's seek table and payload before packing a signed update."""
+    for stem, seconds in (('guide', 48), ('lore', 64)):
+        root = 'tour/' + stem
+        for suffix in ('.idx', '.mjpg', '.ogg'):
+            files[root + suffix] = (resources / (root + suffix)).read_bytes()
+        table = files[root + '.idx']
+        frames = files[root + '.mjpg']
+        fps, count = struct.unpack_from('>ii', table)
+        if not 1 <= fps <= 30 or count != seconds*fps or len(table) != 8+count*4:
+            raise ValueError('Invalid film timeline for ' + stem)
+        pos = 0
+        for (size,) in struct.iter_unpack('>i', table[8:]):
+            if not 4 <= size <= 1024*1024 or frames[pos:pos+2] != b'\xff\xd8' or frames[pos+size-2:pos+size] != b'\xff\xd9':
+                raise ValueError('Damaged frame for ' + stem)
+            pos += size
+        audio = files[root + '.ogg']
+        if pos != len(frames) or not audio.startswith(b'OggS') or b'\x01vorbis' not in audio[:128]:
+            raise ValueError('Incomplete film for ' + stem)
+        print(stem, count, 'frames,', seconds, 'seconds')
 
 def grove_packs(base,resources):
     """Generate local-to-save packs, outside the globally mounted assets/data roots."""
@@ -124,8 +146,11 @@ def main():
         for asset in (resources/'assets/lastact').rglob('*'):
             if asset.suffix in ('.png','.json','.mcmeta'):
                 files[asset.relative_to(resources).as_posix()] = asset.read_bytes()
+        include_films(files, resources)
         target = BUILD/'OreoCraft-1.21.11.jar'
         pack(files,target)
+        if target.stat().st_size >= 8*1024*1024:
+            raise ValueError('JAR exceeds the download limit of existing installations')
         # Preserve the update endpoint and the download link from earlier releases.
         for alias in ('last-act-1.21.11.jar', 'CrystalOreo-1.21.11.jar'):
             (BUILD/alias).write_bytes(target.read_bytes())

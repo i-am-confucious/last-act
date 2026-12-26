@@ -6,6 +6,9 @@ from pathlib import Path
 from struct import pack
 import sys
 
+sys.dont_write_bytecode = True
+from grove_regions import LANDS
+
 
 DEPTH = 6
 RADIUS = 7
@@ -32,16 +35,18 @@ def text(s):
 
 
 def tag(value):
-    return {int: 3, str: 8, list: 9, dict: 10}[type(value)]
+    return {int: 3, float: 6, str: 8, list: 9, dict: 10}[type(value)]
 
 
 def nbt(value):
-    """The four NBT payload types used by these templates. Empty lists store compounds."""
+    """Only the NBT payload types used by the templates. Empty lists store compounds."""
     if isinstance(value, dict):
         return b"".join(bytes([tag(v)]) + text(k) + nbt(v) for k, v in value.items()) + b"\0"
     if isinstance(value, list):
         kind = tag(value[0]) if value else 10
         return pack(">Bi", kind, len(value)) + b"".join(nbt(v) for v in value)
+    if isinstance(value, float):
+        return pack(">d", value)
     return text(value) if isinstance(value, str) else pack(">i", value)
 
 
@@ -53,7 +58,7 @@ def state(spec):
     return result
 
 
-def template(plant):
+def template(plant, radius=RADIUS, depth=DEPTH, marker=None):
     blocks = dict(plant.blocks)
     # A named underground root keeps the trunk exactly on the heightmap sample under all four rotations.
     pos = (0, -1, 0)
@@ -63,17 +68,23 @@ def template(plant):
     lookup = {spec: i for i, spec in enumerate(palette)}
     records = []
     for (x, y, z), material in sorted(blocks.items(), key=lambda entry: entry[0][1]):
-        assert max(abs(x), abs(z)) <= RADIUS and -DEPTH <= y <= 30, (x, y, z)
-        row = {"state": lookup[material], "pos": [x+RADIUS, y+DEPTH, z+RADIUS]}
+        assert max(abs(x), abs(z)) <= radius and -depth <= y < 48-depth, (x, y, z)
+        row = {"state": lookup[material], "pos": [x+radius, y+depth, z+radius]}
         if (x, y, z) == pos:
             row["nbt"] = {"id": "minecraft:jigsaw", "name": ROOT, "target": "minecraft:empty",
                           "pool": "minecraft:empty", "final_state": "minecraft:" + trunk,
                           "joint": "rollable", "selection_priority": 0, "placement_priority": 0}
         records.append(row)
-    d = 2*RADIUS + 1
-    height = max(y for x, y, z in blocks) + DEPTH + 1
+    d = 2*radius + 1
+    height = max(y for x, y, z in blocks) + depth + 1
+    entities = []
+    if marker is not None:
+        x, y, z = marker
+        p = [x+radius, y+depth, z+radius]
+        entities.append({"blockPos": p, "pos": [a+.5 for a in p],
+                         "nbt": {"id": "minecraft:marker", "Tags": ["lastact.flower"]}})
     root = {"DataVersion": 4671, "size": [d, height, d],
-            "palette": [state(s) for s in palette], "blocks": records, "entities": []}
+            "palette": [state(s) for s in palette], "blocks": records, "entities": entities}
     return gzip.compress(b"\x0a\0\0" + nbt(root), compresslevel=9, mtime=0)
 
 
@@ -273,37 +284,92 @@ def plants():
     yield "mint_bloom", 2, bloom("mint", 17, -1)
 
 
-def generate(root):
-    data = Path(root)/"data"/"lastact"
-    folder = data/"structure"/"grove"
-    folder.mkdir(parents=True, exist_ok=True)
-    pool = []
-    for name, weight, plant in plants():
-        (folder/(name+".nbt")).write_bytes(template(plant))
-        pool.append({"weight": weight, "element": {
-            "element_type": "minecraft:single_pool_element", "location": "lastact:grove/"+name,
-            "projection": "rigid", "processors": {"processors": []}}})
+def wild_caps():
+    """Lower regional cousins leave long sight lines to the monuments."""
+    # stem, foliage, filling, luminous dots, plant height and tilt
+    palette = [
+        ("stripped_pale_oak_wood", "prismarine", "calcite", "pearlescent_froglight", 18, .2),
+        ("basalt", "polished_blackstone", "orange_terracotta", "shroomlight", 11, -.4),
+        ("packed_ice", "blue_ice", "snow_block", "pearlescent_froglight", 14, .2),
+        ("brown_terracotta", "red_sandstone", "honeycomb_block", "ochre_froglight", 9, -.25),
+        ("warped_stem", MINT, "oxidized_copper", "verdant_froglight", 14, -.2),
+        ("cherry_wood", "cherry_leaves[persistent=true]", "pink_terracotta", "pearlescent_froglight", 12, .25),
+        ("polished_deepslate", "amethyst_block", "purpur_block", "pearlescent_froglight", 15, 0)
+    ]
+    for land, (stem, leaves, fill, glow, h, tilt) in zip(LANDS[1:], palette, strict=True):
+        p = Plant("vanilla", h, 1)
+        p.leaf(3, 1, 0, 5)
+        p.leaf(h-5, -1, 0, 4)
+        p.wafer((0, h, 0), 5, slope=tilt)
+        p.fringe(h, 4)
+        p.climb(4, 0, h+5+round(4*tilt))
+        for pos, block in p.blocks.items():
+            x, y, z = pos
+            if y <= 0:
+                continue
+            if block in (RIB, "stripped_dark_oak_wood", CRUMB) and y <= h-4:
+                p.blocks[pos] = stem
+            elif block in (MINT, "azalea_leaves[persistent=true]", "oxidized_copper"):
+                p.blocks[pos] = leaves
+            elif block == "ochre_froglight":
+                p.blocks[pos] = glow
+            elif block == IVORY and abs(y-h-round(x*tilt)) == 0:
+                p.blocks[pos] = fill
+        yield land.name+"_cap", land.name, p
 
-    def registry(kind, value):
-        dest = data/"worldgen"/kind/"cookie_canopy.json"
+
+def generate(root):
+    import grove_landmarks as monuments
+    data = Path(root)/"data"/"lastact"
+
+    def registry(kind, name, value):
+        dest = data/"worldgen"/kind/(name+".json")
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(json.dumps(value, indent=2)+"\n", encoding="utf-8", newline="\n")
 
-    registry("template_pool", {"fallback": "minecraft:empty", "elements": pool})
-    # A rigid jigsaw piece places its Y=1 at ground level. The ocean floor heightmap
-    # keeps roots in solid terrain even when this biome crosses a lake or river.
-    registry("structure", {
-        "type": "minecraft:jigsaw", "biomes": "lastact:oreo_grove",
-        "step": "surface_structures", "spawn_overrides": {}, "terrain_adaptation": "none",
-        "start_pool": CANOPY, "start_jigsaw_name": ROOT, "size": 1,
-        "start_height": {"absolute": 1-DEPTH}, "project_start_to_heightmap": "OCEAN_FLOOR_WG",
-        "max_distance_from_center": 48, "use_expansion_hack": False
-    })
-    registry("structure_set", {
-        "structures": [{"structure": CANOPY, "weight": 1}],
-        "placement": {"type": "minecraft:random_spread", "spacing": 2,
-                      "separation": 0, "salt": 94315327}
-    })
+    def element(path, payload, weight=1):
+        dest = data/"structure"/(path+".nbt")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(payload)
+        return {"weight": weight, "element": {
+            "element_type": "minecraft:single_pool_element", "location": "lastact:"+path,
+            "projection": "rigid", "processors": {"processors": []}}}
+
+    def structure(name, biome, pool, depth=DEPTH):
+        # Rotation pivots around the buried jigsaw. Sample the ocean floor so a
+        # crescent remains grounded if its biome falls across a stretch of open sea.
+        registry("template_pool", name, {"fallback": "minecraft:empty", "elements": pool})
+        registry("structure", name, {
+            "type": "minecraft:jigsaw", "biomes": "lastact:"+biome,
+            "step": "surface_structures", "spawn_overrides": {}, "terrain_adaptation": "none",
+            "start_pool": "lastact:"+name, "start_jigsaw_name": ROOT, "size": 1,
+            "start_height": {"absolute": 1-depth}, "project_start_to_heightmap": "OCEAN_FLOOR_WG",
+            "max_distance_from_center": 48, "use_expansion_hack": False
+        })
+
+    def spread(name, structures, spacing, separation, salt, buffer=False):
+        placement = {"type": "minecraft:random_spread", "spacing": spacing,
+                     "separation": separation, "salt": salt}
+        if buffer:
+            placement["exclusion_zone"] = {"other_set": "lastact:grove_landmarks", "chunk_count": 1}
+        registry("structure_set", name, {
+            "structures": [{"structure": "lastact:"+v, "weight": 1} for v in structures],
+            "placement": placement})
+
+    for land, (name, s) in zip(LANDS, monuments.landmarks(), strict=True):
+        marker = s.heart if name == "first_flower" else None
+        raw = template(s, monuments.RADIUS, monuments.DEPTH, marker)
+        structure(name, land.name, [element("landmarks/"+name, raw)], monuments.DEPTH)
+    spread("grove_landmarks", [land.landmark for land in LANDS], 12, 4, 6021346)
+
+    pool = [element("grove/"+name, template(plant), weight) for name, weight, plant in plants()]
+    structure("cookie_canopy", "oreo_grove", pool)
+    spread("cookie_canopy", ["cookie_canopy"], 2, 0, 94315327, True)
+    caps = []
+    for name, biome, plant in wild_caps():
+        structure(name, biome, [element("caps/"+name, template(plant))])
+        caps.append(name)
+    spread("wild_caps", caps, 3, 1, 57200912, True)
 
 
 if __name__ == "__main__":

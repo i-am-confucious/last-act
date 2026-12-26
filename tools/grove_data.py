@@ -3,6 +3,9 @@ from pathlib import Path
 import json
 import sys
 
+sys.dont_write_bytecode = True
+from grove_regions import LAND_TAG, biome_source, biomes, discoveries
+
 
 def generate(root):
     def emit(path, obj):
@@ -21,16 +24,16 @@ def generate(root):
     def mc(names):
         return ['minecraft:'+s for s in names.split()]
 
-    emit('pack.mcmeta', {'pack': {'description': 'Oreo Grove • Giant wafers and cookie herds',
+    emit('pack.mcmeta', {'pack': {'description': 'Oreo Grove • The Last Thread',
                                   'min_format': [94, 1], 'max_format': [94, 1]}})
-    grove = 'lastact:oreo_grove'
+    grove = LAND_TAG
     # Keep all custom data inside the new save. Dimensions are selected only for this preset.
     def dimension(world, settings, source):
         return {'type': 'minecraft:'+world,
                 'generator': {'type': 'minecraft:noise', 'settings': 'minecraft:'+settings, 'biome_source': source}}
 
     data('worldgen/world_preset/oreo_grove', {'dimensions': {
-        'minecraft:overworld': dimension('overworld', 'overworld', {'type':'minecraft:fixed', 'biome':grove}),
+        'minecraft:overworld': dimension('overworld', 'overworld', biome_source()),
         'minecraft:the_nether': dimension('the_nether', 'nether', {'type':'minecraft:multi_noise', 'preset':'minecraft:nether'}),
         'minecraft:the_end': dimension('the_end', 'end', {'type':'minecraft:the_end'})}})
     # Sparse flowering understory, with harvestable dark oak stems and hanging glow berries.
@@ -76,11 +79,8 @@ def generate(root):
         return {'type':'minecraft:'+name,'weight':weight,'minCount':lo,'maxCount':hi}
 
     # The order of shared features must remain compatible with the vanilla feature sorter.
-    data('worldgen/biome/oreo_grove', {
-        'attributes': {'minecraft:visual/sky_color':'#87c6ff','minecraft:visual/water_fog_color':'#a2ebe4',
-                       'minecraft:visual/fog_color':'#e7ddff'},
-        'effects':{'water_color':'#adf1f5','grass_color':'#76dfb4','foliage_color':'#45cfad'},
-        'has_precipitation':True,'temperature':0.72,'downfall':0.63,'creature_spawn_probability':0.37,
+    biomes(data, {
+        'creature_spawn_probability':0.37,
         'carvers':mc('cave cave_extra_underground canyon'), 'spawn_costs':{},
         'features':[[],mc('lake_lava_underground'),mc('amethyst_geode'),mc('monster_room monster_room_deep'),[],[],
                     mc('ore_dirt ore_gravel ore_granite_upper ore_granite_lower ore_diorite_upper ore_diorite_lower '
@@ -132,10 +132,7 @@ def generate(root):
         first.append('function lastact:grove/meet_'+animal)
     data('recipe/grove_cookies',{'type':'minecraft:crafting_shapeless','category':'misc',
         'ingredients':mc('wheat dark_oak_log'),'result':{'id':'minecraft:cookie','count':8}})
-    data('advancement/grove/arrival',{'criteria':{'grove':{'trigger':'minecraft:location','conditions':{
-        'player':[{'condition':'minecraft:location_check','predicate':{'biomes':grove}}]}}},
-        'rewards':{'function':'lastact:grove/arrival','recipes':['lastact:grove_cookies']}})
-    function('grove/arrival',first)
+    discoveries(data, function, first)
 
 
 if __name__ == '__main__':

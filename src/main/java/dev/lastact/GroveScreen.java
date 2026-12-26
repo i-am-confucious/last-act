@@ -60,8 +60,9 @@ public final class GroveScreen extends Screen {
         field.setPlaceholder(Text.literal("Random"));
         field.setText(seedText);
         field.setChangedListener(t->seedText=t);
-        button(0,194,96,"Cancel",b->close());
-        button(100,194,188,"Create new world",b->create());
+        button(0,194,66,"Cancel",b->close());
+        button(70,194,54,"Info",b->client.setScreen(new InfoScreen(this)));
+        button(128,194,160,"Create new world",b->create());
     }
 
     private void create(){
@@ -99,7 +100,7 @@ public final class GroveScreen extends Screen {
     @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
         g.fill(x-7,y-5,x+295,y+220,0xf3131729);
         g.fill(x-7,y-5,x+295,y-3,0xff81ffdc);
-        g.drawCenteredTextWithShadow(textRenderer,title,x+144,y+2,0xffffffff);
+        g.drawCenteredTextWithShadow(textRenderer,"Oreo Grove  •  Eight biomes",x+144,y+2,0xffffffff);
         g.drawTexture(RenderPipelines.GUI_TEXTURED,HERD,x,y+16,0,0,288,60,576,120,576,120);
         for(int i=0;i<3;i++){
             int cx=x+48+i*96;

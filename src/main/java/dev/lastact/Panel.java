@@ -16,7 +16,7 @@ import net.minecraft.util.Formatting;
 /** Five columns on wide displays, paged buttons at larger GUI scales. */
 final class Panel extends Screen {
     private final Settings s;
-    private int x,y,w,top,page=-1,pages;
+    private int x,y,w,top,page=-1,pages,headerEnd;
     private BitSet draft;
     private int charge=-1;
     private boolean anchorError;
@@ -173,12 +173,17 @@ final class Panel extends Screen {
         save.setTooltip(Tooltip.of(Text.literal("Save the checked finishers and switch to Shuffle.")));
     }
     private static String on(boolean value){return value?"On":"Off";}
+    private void info(int left,int width){
+        button(left,top+1,width,"Info",()->client.setScreen(new InfoScreen(this)))
+            .setTooltip(Tooltip.of(Text.literal("Watch the mod guide or the origin story.")));
+    }
     @Override protected void init(){
         check=null;
         if(!s.master){
             w=Math.min(width-14,280);
             x=(width-w)/2; top=(height-72)/2;
-            button(x+8,top+44,w-83,"Turn mod on",this::toggleMaster);
+            button(x+8,top+44,w-131,"Turn mod on",this::toggleMaster);
+            button(x+w-119,top+44,44,"Info",()->client.setScreen(new InfoScreen(this)));
             button(x+w-71,top+44,63,"Done",this::close);
             return;
         }
@@ -212,12 +217,16 @@ final class Panel extends Screen {
             }else if(k==s.selected)choice.setMessage(Text.literal(Scenes.NAMES[k]).formatted(Formatting.AQUA));
         }
         if(draft!=null){rotationControls();return;}
-        button(x+1,top+1,58,"Mod: On",this::toggleMaster)
+        boolean small=pages>1 && w<340;
+        int myDeath=small?55:61,oreo=small?131:144,infoLeft=small?195:220;
+        button(x+1,top+1,myDeath-3,"Mod: On",this::toggleMaster)
             .setTooltip(Tooltip.of(Text.literal("Turn off all OreoCraft effects. "+shortcut()+" toggles the mod in game.")));
-        button(x+61,top+1,81,"My death: "+on(s.myDeath),()->{s.myDeath=!s.myDeath;refresh();})
+        button(x+myDeath,top+1,oreo-myDeath-2,"My death: "+on(s.myDeath),()->{s.myDeath=!s.myDeath;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Pull back and play your pinned or shuffled finisher with your skin on the death screen. Respawn at any time.")));
-        button(x+144,top+1,74,(s.oreoMode?"§b":"")+"Oreo Mode",()->{oreoPage=true;anchorError=false;clearAndInit();})
+        button(x+oreo,top+1,infoLeft-oreo-2,(s.oreoMode?"§b":"")+"Oreo Mode",()->{oreoPage=true;anchorError=false;clearAndInit();})
             .setTooltip(Tooltip.of(Text.literal("Oreo Mode is "+on(s.oreoMode)+". Choose individual effects or turn them all on.")));
+        headerEnd=infoLeft+(small?31:42);
+        info(x+infoLeft,headerEnd-infoLeft);
         control(0,0,"Preview","Play "+Scenes.NAMES[s.selected]+" in front of you.",()->{close();OreoCraft.preview(s.selected);});
         control(1,0,s.shuffle?"Shuffle":"Pinned","Switch between your saved rotation and a single pinned scene.",()->{s.shuffle=!s.shuffle;refresh();});
         control(2,0,"Edit rotation","Choose the finishers that play in Shuffle.",this::editRotation);
@@ -329,14 +338,14 @@ final class Panel extends Screen {
             super.render(g,mouseX,mouseY,delta);
             return;
         }
-        int titleSpace=w-218-(pages>1?76:0);
+        int titleSpace=w-headerEnd-(pages>1?76:0);
         if(titleSpace>=40){
             String name=titleSpace>=104?"OreoCraft §7"+OreoCraft.version:"v"+OreoCraft.version;
-            int center=pages>1?x+218+titleSpace/2:x+273;
+            int center=x+headerEnd+(pages>1?titleSpace/2:55);
             g.drawCenteredTextWithShadow(textRenderer,name,center,top+7,0xff93fdf2);
         }
         if(pages==1){
-            String title=textRenderer.trimToWidth((s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected],w-335);
+            String title=textRenderer.trimToWidth((s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected],w-headerEnd-117);
             g.drawTextWithShadow(textRenderer,title,x+w-3-textRenderer.getWidth(title),top+7,0xffecf7ff);
         }
         String hint=s.shuffle?"Shuffle · "+s.rotation.cardinality()+" in rotation":"Pinned for every kill";
