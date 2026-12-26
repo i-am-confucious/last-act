@@ -39,7 +39,7 @@ public final class Updater {
 
     public static void start(Path jar, String currentVersion, Consumer<String> status, Consumer<Notice> notify) {
         if (!ACTIVE.compareAndSet(false, true)) return;
-        Thread.ofPlatform().daemon().name("CrystalOreo update check").start(() -> {
+        Thread.ofPlatform().daemon().name("OreoCraft update check").start(() -> {
             String available=null;
             boolean queued=false;
             try {
@@ -49,7 +49,7 @@ public final class Updater {
                 byte[] manifest = download(".properties", 2048, null);
                 Release release = verify(manifest, key);
                 if (!newer(release.version(), currentVersion)) {
-                    status.accept("CrystalOreo is up to date.");
+                    status.accept("OreoCraft is up to date.");
                     return;
                 }
                 available=release.version();
@@ -61,15 +61,15 @@ public final class Updater {
                     try {
                         launch(target, currentVersion, installed, manifest, candidate);
                     } catch (Exception e) {
-                        System.err.println("CrystalOreo update skipped. " + e.getMessage());
+                        System.err.println("OreoCraft update skipped. " + e.getMessage());
                     }
-                }, "CrystalOreo update on exit"));
+                }, "OreoCraft update on exit"));
                 queued=true;
                 notify.accept(new Notice(available,Phase.READY));
-                status.accept("CrystalOreo " + release.version() + " verified. Installs on exit.");
+                status.accept("OreoCraft " + release.version() + " verified. Installs on exit.");
             } catch (Exception e) {
                 if(available!=null)notify.accept(new Notice(available,Phase.RETRY));
-                status.accept("CrystalOreo update check skipped. " + e.getMessage());
+                status.accept("OreoCraft update check skipped. " + e.getMessage());
             } finally {
                 if(!queued)ACTIVE.set(false);
             }
@@ -99,7 +99,7 @@ public final class Updater {
             conn.setReadTimeout(8000);
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);
-            conn.setRequestProperty("User-Agent", "CrystalOreo-Updater");
+            conn.setRequestProperty("User-Agent", "OreoCraft-Updater");
             try {
                 int code = conn.getResponseCode();
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -194,7 +194,7 @@ public final class Updater {
     static PublicKey inspect(Path path, String version) throws GeneralSecurityException, IOException {
         versionParts(version);
         try (JarFile jar = new JarFile(path.toFile())) {
-            check(jar.getEntry("dev/lastact/update/Updater.class") != null, "Missing CrystalOreo updater");
+            check(jar.getEntry("dev/lastact/update/Updater.class") != null, "Missing OreoCraft updater");
             String json = new String(entry(jar, "fabric.mod.json", 32768), UTF_8);
             for (var expected : Map.of("id", "lastact", "version", version, "minecraft", GAME).entrySet()) {
                 String regex = "\"" + expected.getKey() + "\"\\s*:\\s*\"" + Pattern.quote(expected.getValue()) + "\"";
@@ -242,7 +242,7 @@ public final class Updater {
 
     /** One-shot helper. Wait for Minecraft to release Windows file handles before moving the JAR. */
     public static void main(String[] args) throws Exception {
-        if (args.length != 6) throw new IllegalArgumentException("Expected an update from CrystalOreo");
+        if (args.length != 6) throw new IllegalArgumentException("Expected an update from OreoCraft");
         Path target = Path.of(args[1]).toAbsolutePath().normalize();
         Path pending = Path.of(args[5]).toAbsolutePath().normalize();
         check(pending.getParent().equals(target.getParent())

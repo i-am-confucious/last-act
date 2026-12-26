@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "lastact",
-  "version": "1.2.0",
-  "name": "CrystalOreo",
-  "description": "26 local PvP finishers, optional camera focus and adjustable End Crystal visuals. Press K in a world.",
+  "version": "1.2.1",
+  "name": "OreoCraft",
+  "description": "26 local PvP finishers, optional camera focus and adjustable End Crystal visuals. Press K for settings or Ctrl + K to toggle OreoCraft.",
   "environment": "client",
-  "entrypoints": { "client": ["dev.lastact.CrystalOreo"] },
+  "entrypoints": { "client": ["dev.lastact.OreoCraft"] },
   "mixins": ["lastact.mixins.json"],
   "contact": {
     "sources": "https://github.com/i-am-confucious/last-act",

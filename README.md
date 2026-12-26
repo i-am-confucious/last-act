@@ -1,10 +1,22 @@
-# CrystalOreo
+<h1 align="center">OreoCraft</h1>
 
-**[Download CrystalOreo for Minecraft Java 1.21.11](https://github.com/i-am-confucious/last-act/releases/latest/download/CrystalOreo-1.21.11.jar)** · [Release notes](https://github.com/i-am-confucious/last-act/releases/latest) · [All 26 effects](images/gallery.png)
+<p align="center">
+  <img src="images/oreo-burst.gif" width="540" alt="Oreo Burst — the defeated player bursts into 56 spinning sandwich cookies">
+</p>
 
-CrystalOreo plays a 3D finisher where a defeated opponent stood. A glowing figure takes their place. Only you see and hear the effect. The mod runs on the client, sends no gameplay packets and requires no server installation.
+<p align="center">
+  <strong><a href="https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-1.21.11.jar">Download OreoCraft for Java 1.21.11</a></strong>
+  · <a href="https://github.com/i-am-confucious/last-act/releases/latest">Release notes</a>
+  · <a href="images/gallery.png">All 26 effects</a>
+</p>
 
-![Oreo Burst scatters 56 spinning sandwich cookies](images/oreo-burst.gif)
+OreoCraft plays a 3D finisher where a defeated opponent stood. A glowing figure takes their place. Only you see and hear the effect. The mod runs on the client, sends no gameplay packets and requires no server installation.
+
+## Switch off during a fight
+
+Press **Ctrl + K** to turn OreoCraft off immediately. Press it again to restore your settings. You can also press **K** and click **Mod: On** or **Turn mod on**. The switch stays where you left it after restarting Minecraft.
+
+Off stops active finishers and their sounds, restores the normal camera, crosshair and crystal size, and hides update notices. New checks wait until you turn it back on. An update already in progress can finish and install on exit. For a startup conflict, close Minecraft and move the JAR out of `mods`. Fabric still loads the mod when the switch is off.
 
 ## Choose a rotation
 
@@ -12,16 +24,16 @@ Press **K → Edit rotation → Clear**, check the finishers you want, then pres
 
 **Oreo Burst** is effect 26. Press **K → Oreo Burst → Preview** to watch the player break into 56 tiny spinning sandwich cookies. [Preview ten more finishers](images/preview.gif).
 
-## Upgrading from Last Act
+## Upgrading from CrystalOreo or Last Act
 
-Leave your existing JAR in place. With updates enabled, launch Minecraft while online and wait for the update status in the **K** menu. Close the game normally, wait a few seconds and reopen it. Look for **CrystalOreo 1.2.0**. Your original file name, selected effect and settings are preserved.
+Leave your existing JAR in place. With updates enabled, launch Minecraft online or press **K → Check now** if available. Wait for **Installs on exit**, close the game normally, wait a few seconds and reopen it. Look for **OreoCraft 1.2.1** in the K menu. Your original file name, selected effects and settings are preserved.
 
-For a manual upgrade, close the game and **replace** the old JAR with CrystalOreo. Keep only one copy. The two JAR names on the release page contain identical code. The older name keeps automatic updates working.
+For a manual upgrade, close the game and **replace** the old JAR with OreoCraft. Keep only one copy. The JARs with older names keep update and download links working. All contain identical code.
 
 ## Install once
 
 1. Close Minecraft. Use a **Fabric** profile for **Minecraft Java 1.21.11** with Fabric Loader 0.18.0 or newer. This mod works without Fabric API.
-2. Download [CrystalOreo-1.21.11.jar](https://github.com/i-am-confucious/last-act/releases/latest/download/CrystalOreo-1.21.11.jar). Keep the file intact. The release's `.properties` file is for the updater.
+2. Download [OreoCraft-1.21.11.jar](https://github.com/i-am-confucious/last-act/releases/latest/download/OreoCraft-1.21.11.jar). Keep the file intact. The release's `.properties` file is for the updater.
 3. Open that profile’s game folder and put the JAR in its `mods` folder. Create the folder if needed. With the default Windows launcher, press **Win + R**, enter `%appdata%\.minecraft` and open `mods`. With a separate instance, use the launcher's **Open folder** action for that instance.
 4. Start that Fabric profile. Enter a world, look toward open space and press **Shift + K**. A flying saucer should appear. Press it again to see the next animation.
 
@@ -32,6 +44,7 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 | Control | Action |
 | --- | --- |
 | **K** | Open the effect menu while in a world. |
+| **Ctrl + K** | Turn the entire mod off or back on while playing. |
 | **Shift + K** | Preview each of the 26 finishers, including those outside your rotation. |
 | **Effect name** then **Preview** | Close the menu and play that scene in front of the camera. |
 | **Shuffle / Pinned** | Shuffle the checked scenes without repeats, or pin one finisher without losing your custom list. |
@@ -47,7 +60,7 @@ If the profile needs Fabric, see the [official installer](https://fabricmc.net/u
 
 Focus frames the scene over 0.42 seconds. Your character's aim stays unchanged, so the crosshair hides while the camera moves. Turn the mouse, press attack or use, or open a screen to release the camera early. The scene keeps playing. A wall can limit camera travel. Leave Focus off if you prefer an uninterrupted view during PvP.
 
-The menu saves your settings on close. If K conflicts with another mod, change `menuKey` in `config/lastact.properties` while the game is closed. Use a [GLFW key code](https://www.glfw.org/docs/latest/group__keys.html). K is 75.
+The menu saves your settings on close. If K conflicts with another mod, change `menuKey` in `config/lastact.properties` while the game is closed. Use a [GLFW key code](https://www.glfw.org/docs/latest/group__keys.html). K is 75. The Ctrl and Shift shortcuts follow the new key.
 
 ## Test a kill
 
@@ -55,7 +68,7 @@ Try a direct hit and a crystal kill in a duel. A totem save should play no finis
 
 The mod checks for another player's death event and matches it to structured server kill credit. If credit is unavailable, it checks whether the server attributed the most recent damage to you within 0.6 seconds. It ignores mobs, your own death and invisible targets. It clears a pending hit on a totem save. Custom death systems, rapid intervening hits and servers that strip attribution can cause missed or mistaken effects. A client cannot guarantee the final kill credit on every server.
 
-If previews work but a kill doesn't, note the server mode, whether a totem popped, whether it was a crystal or a direct hit, and what the death message said with names removed. For a startup problem, record the Fabric Loader version and the relevant CrystalOreo error lines from `logs/latest.log`. Avoid posting whole logs or personal information.
+If previews work but a kill doesn't, note the server mode, whether a totem popped, whether it was a crystal or a direct hit, and what the death message said with names removed. For a startup problem, record the Fabric Loader version and the relevant OreoCraft error lines from `logs/latest.log`. Avoid posting whole logs or personal information.
 
 ## Updates
 
@@ -77,8 +90,8 @@ Use JDK 21 on PATH, Python 3.10 or newer and a local copy of Java Edition 1.21.1
 python build.py --test
 ```
 
-The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/CrystalOreo-1.21.11.jar` in Fabric's intermediary namespace. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no game classes or assets.
+The script fetches pinned Fabric tools, checks their hashes, maps the local client for compilation and builds `build/OreoCraft-1.21.11.jar` in Fabric's intermediary namespace. Use `--minecraft PATH` to choose another game directory, or add `--gallery` to render the previews. The JAR contains no game classes or assets.
 
-The tests check saved settings, focus timing and angles, kill attribution, shuffled selection, animation geometry and update verification. A live server test is still needed for each server's kill reporting.
+The tests check the master switch, saved settings, focus timing and angles, kill attribution, shuffled selection, animation geometry and update verification. A live server test is still needed for each server's kill reporting.
 
 Unofficial community mod. Not affiliated with or approved by Mojang or Microsoft.

@@ -54,7 +54,7 @@ public final class UpdateTests {
         Path dir = Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(), ".lastact-tests-");
         try {
             runTests(dir);
-            System.out.println("CrystalOreo updater passed " + passed + " checks.");
+            System.out.println("OreoCraft updater passed " + passed + " checks.");
         } finally {
             try (var entries = Files.list(dir)) {
                 for (Path file : entries.toList()) Files.deleteIfExists(file);

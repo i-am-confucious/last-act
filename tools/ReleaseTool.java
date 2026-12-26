@@ -26,7 +26,7 @@ public final class ReleaseTool {
                     new PKCS8EncodedKeySpec(Files.readAllBytes(Path.of(args[1]))));
             byte[] manifest = sign(key, args[2], Path.of(args[3]));
             Files.write(Path.of(args[4]), manifest, StandardOpenOption.CREATE_NEW);
-            System.out.println("Signed and verified CrystalOreo " + args[2] + ".");
+            System.out.println("Signed and verified OreoCraft " + args[2] + ".");
         } else {
             throw new IllegalArgumentException("Use keygen PRIVATE_FILE PUBLIC_FILE or sign PRIVATE_FILE X.Y.Z JAR PROPERTIES");
         }

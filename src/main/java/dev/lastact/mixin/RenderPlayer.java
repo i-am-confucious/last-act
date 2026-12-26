@@ -1,6 +1,6 @@
 package dev.lastact.mixin;
 
-import dev.lastact.CrystalOreo;
+import dev.lastact.OreoCraft;
 import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.entity.EntityRenderManager;
 import net.minecraft.entity.Entity;
@@ -14,6 +14,6 @@ abstract class RenderPlayer {
     @Inject(method="method_3950",at=@At("HEAD"),cancellable=true,remap=false)
     private void lastact$shouldRender(Entity entity,Frustum frustum,double x,double y,double z,
                                       CallbackInfoReturnable<Boolean> ci){
-        if(CrystalOreo.replaced(entity)) ci.setReturnValue(false);
+        if(OreoCraft.replaced(entity)) ci.setReturnValue(false);
     }
 }

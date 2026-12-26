@@ -4,6 +4,9 @@ import dev.lastact.update.Updater;
 import dev.lastact.mixin.CameraAccess;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.client.sound.SoundSystem;
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.*;
@@ -23,7 +26,7 @@ import net.minecraft.text.*;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
-public final class CrystalOreo implements ClientModInitializer {
+public final class OreoCraft implements ClientModInitializer {
     static Settings settings;
     static String version;
     private static Path installedJar;
@@ -33,10 +36,12 @@ public final class CrystalOreo implements ClientModInitializer {
     private static Updater.Notice displayed;
     private static long noticeStarted;
     private static boolean showVersion;
+    private static boolean deferredCheck;
     private static Act focus;
     private static float amount;
     private static final KillTracker<OtherClientPlayerEntity> kills=new KillTracker<>();
     private static final List<Act> acts=new ArrayList<>();
+    private static final List<SoundInstance> cues=new ArrayList<>();
     private static final Rotation rotation=new Rotation();
     private static int quick=0;
     private static WeakReference<ClientWorld> level=new WeakReference<>(null);
@@ -48,20 +53,45 @@ public final class CrystalOreo implements ClientModInitializer {
         showVersion=settings.changedVersion(version);
         var files=container.getOrigin().getPaths();
         if(files.size()==1)installedJar=files.getFirst();
-        if(settings.updates)checkNow();
+        if(settings.updates)requestCheck();
+    }
+    private static boolean active(){return settings!=null && settings.master;}
+    static void setMaster(boolean on){
+        if(settings.master==on)return;
+        settings.master=on;
+        if(!on){
+            clearPlayback();
+            showVersion=false;
+        }
+        settings.save();
+        if(on && deferredCheck)requestCheck();
+    }
+    private static void clearPlayback(){
+        release();
+        acts.clear();
+        kills.clear();
+        if(!cues.isEmpty()){
+            var sounds=MinecraftClient.getInstance().getSoundManager();
+            cues.forEach(sounds::stop);
+            cues.clear();
+        }
+    }
+    private static void requestCheck(){
+        deferredCheck=!active();
+        if(!deferredCheck)checkNow();
     }
     public static void windowFocus(boolean focused){
-        if(settings!=null && returnCheck.changed(focused,System.currentTimeMillis()) && canCheck())checkNow();
+        if(settings!=null && returnCheck.changed(focused,System.currentTimeMillis()) && settings.updates)requestCheck();
     }
     static boolean canCheck(){
-        return settings.updates && installedJar!=null && !Updater.busyOrQueued();
+        return active() && settings.updates && installedJar!=null && !Updater.busyOrQueued();
     }
     static void checkNow(){
         if(installedJar==null){updateStatus="Development build. Updates disabled.";return;}
         if(!canCheck())return;
         updateStatus="Checking for updates…";
         Updater.start(installedJar,version,message->{
-            System.out.println("[CrystalOreo] "+message);
+            System.out.println("[OreoCraft] "+message);
             if(message.contains("up to date"))update=null;
             updateStatus=message.contains("skipped")?"Check failed. See latest.log.":message;
         },value->update=value);
@@ -71,9 +101,10 @@ public final class CrystalOreo implements ClientModInitializer {
         return updateStatus;
     }
 
-    public static float crystalScale(){return settings==null?1:settings.crystalPercent/100f;}
-    public static float focusAmount(){return amount;}
+    public static float crystalScale(){return active()?settings.crystalPercent/100f:1f;}
+    public static float focusAmount(){return active()?amount:0f;}
     public static void indicator(DrawContext ctx){
+        if(!active())return;
         Updater.Notice notice=update;
         if(notice==null && !showVersion)return;
         MinecraftClient mc=MinecraftClient.getInstance();
@@ -82,7 +113,7 @@ public final class CrystalOreo implements ClientModInitializer {
         if(notice==null){
             if(noticeStarted==0)noticeStarted=now;
             if(now-noticeStarted>6_000_000_000L){showVersion=false;return;}
-            badge(ctx,"CrystalOreo "+version+" installed",0xff74efe1,false);
+            badge(ctx,"OreoCraft "+version+" installed",0xff74efe1,false);
             return;
         }
         if(displayed!=notice){displayed=notice;noticeStarted=now;}
@@ -93,7 +124,7 @@ public final class CrystalOreo implements ClientModInitializer {
             case READY -> "Installs on exit";
             case RETRY -> "Retry in settings";
         };
-        String label=small?"↑ "+notice.version():"CrystalOreo "+notice.version()+" · "+state;
+        String label=small?"↑ "+notice.version():"OreoCraft "+notice.version()+" · "+state;
         badge(ctx,label,accent,small);
     }
     private static void badge(DrawContext ctx,String label,int accent,boolean small){
@@ -107,14 +138,16 @@ public final class CrystalOreo implements ClientModInitializer {
     private static MinecraftClient game(){
         MinecraftClient mc=MinecraftClient.getInstance();
         if(level.get()!=mc.world){
-            level=new WeakReference<>(mc.world); kills.clear(); acts.clear(); release();
+            level=new WeakReference<>(mc.world);
+            clearPlayback();
         }
         return mc;
     }
 
     public static void damage(EntityDamageS2CPacket p){
+        if(!active() || !settings.enabled)return;
         MinecraftClient mc=game();
-        if(mc.world==null || mc.player==null || !settings.enabled)return;
+        if(mc.world==null || mc.player==null)return;
         if(mc.world.getEntityById(p.entityId()) instanceof OtherClientPlayerEntity victim){
             kills.damage(victim,p.sourceCauseId()==mc.player.getId(),System.nanoTime());
         }
@@ -128,11 +161,12 @@ public final class CrystalOreo implements ClientModInitializer {
         return arg instanceof String name && name.equals(target.getGameProfile().name());
     }
     public static void message(Text text){
+        if(!active() || !settings.enabled)return;
         if(!(text.getContent() instanceof TranslatableTextContent tr))return;
         if(!tr.getKey().startsWith("death.attack.") && !tr.getKey().startsWith("death.fell."))return;
         MinecraftClient mc=game();
         Object[] args=tr.getArgs();
-        if(args.length<1 || mc.world==null || mc.player==null || !settings.enabled)return;
+        if(args.length<1 || mc.world==null || mc.player==null)return;
         for(var player:mc.world.getPlayers()){
             if(player instanceof OtherClientPlayerEntity victim && names(args[0],victim)){
                 kills.credit(victim,args.length>1 && names(args[1],mc.player),System.nanoTime());
@@ -141,29 +175,52 @@ public final class CrystalOreo implements ClientModInitializer {
         }
     }
     public static void status(EntityStatusS2CPacket p){
+        if(!active() || !settings.enabled)return;
         byte event=p.getStatus();
         if(event!=EntityStatuses.USE_TOTEM_OF_UNDYING &&
            event!=EntityStatuses.PLAY_DEATH_SOUND_OR_ADD_PROJECTILE_HIT_PARTICLES)return;
         MinecraftClient mc=game();
-        if(mc.world==null || mc.player==null || !settings.enabled)return;
+        if(mc.world==null || mc.player==null)return;
         if(!(p.getEntity(mc.world) instanceof OtherClientPlayerEntity victim))return;
         if(event==EntityStatuses.USE_TOTEM_OF_UNDYING){kills.reset(victim);return;}
         if(kills.death(victim,System.nanoTime()) && !victim.isInvisibleTo(mc.player))
             play(mc,settings.shuffle?rotation.next(settings.rotation):settings.selected,victim.getEntityPos(),victim);
     }
 
+    enum Shortcut { MENU, TOGGLE, PREVIEW, NONE }
+    static Shortcut shortcut(int key,int modifiers){
+        if(settings==null || key!=settings.menuKey)return Shortcut.NONE;
+        int combo=modifiers & (GLFW.GLFW_MOD_SHIFT|GLFW.GLFW_MOD_CONTROL|GLFW.GLFW_MOD_ALT|GLFW.GLFW_MOD_SUPER);
+        return switch(combo){
+            case 0 -> Shortcut.MENU;
+            case GLFW.GLFW_MOD_CONTROL -> Shortcut.TOGGLE;
+            case GLFW.GLFW_MOD_SHIFT -> active()?Shortcut.PREVIEW:Shortcut.NONE;
+            default -> Shortcut.NONE;
+        };
+    }
     public static boolean key(long window,int key,int modifiers){
-        if(settings==null || key!=settings.menuKey || (modifiers & 14)!=0)return false;
+        Shortcut action=shortcut(key,modifiers);
+        if(action==Shortcut.NONE)return false;
         MinecraftClient mc=game();
-        if(mc.currentScreen instanceof Panel panel){panel.close();return true;}
+        if(mc.getWindow().getHandle()!=window)return false;
+        if(mc.currentScreen instanceof Panel panel){
+            if(action==Shortcut.TOGGLE)panel.toggleMaster();
+            else panel.close();
+            return true;
+        }
         if(mc.player==null || mc.world==null || mc.currentScreen!=null ||
-           mc.getOverlay()!=null || mc.getWindow().getHandle()!=window)return false;
-        if((modifiers&GLFW.GLFW_MOD_SHIFT)!=0){
+           mc.getOverlay()!=null)return false;
+        if(action==Shortcut.TOGGLE){
+            setMaster(!active());
+            String label=active()?"§bOreoCraft on":"§7OreoCraft off";
+            mc.player.sendMessage(Text.literal(label+(settings.saved?"":" §c(not saved)")),true);
+        }else if(action==Shortcut.PREVIEW){
             preview(quick); quick=(quick+1)%Scenes.NAMES.length;
         }else mc.setScreen(new Panel(settings));
         return true;
     }
     static void preview(int id){
+        if(!active())return;
         MinecraftClient mc=game();
         if(mc.world==null || mc.player==null)return;
         var camera=mc.gameRenderer.getCamera();
@@ -211,7 +268,7 @@ public final class CrystalOreo implements ClientModInitializer {
         amount=0;
     }
     public static void frameCamera(){
-        if(focus==null)return;
+        if(!active() || focus==null)return;
         MinecraftClient mc=game();
         Act a=focus;
         if(a==null)return;
@@ -236,12 +293,12 @@ public final class CrystalOreo implements ClientModInitializer {
         access.lastact$moveBy(-pullback,0,0);
     }
     public static boolean replaced(Entity player){
-        if(acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p) || !p.isDead())return false;
+        if(!active() || acts.isEmpty() || !(player instanceof OtherClientPlayerEntity p) || !p.isDead())return false;
         for(Act a:acts)if(a.victim!=null && a.victim.get()==p && a.progress(System.nanoTime())<1)return true;
         return false;
     }
     public static void render(VertexConsumerProvider.Immediate buffers, Vec3d camera){
-        if(acts.isEmpty())return;
+        if(!active() || acts.isEmpty())return;
         MinecraftClient mc=game();
         if(mc.world==null || acts.isEmpty())return;
         long now=System.nanoTime();
@@ -253,17 +310,17 @@ public final class CrystalOreo implements ClientModInitializer {
             if(t>=1){it.remove();continue;}
             if(!a.opening && a.elapsed(now)>=a.lead){
                 a.opening=true;
-                if(settings.sound)cue(mc.world,a.pos,a.id,false);
+                if(settings.sound)cue(mc,a.pos,a.id,false);
             }
             if(!a.impact && t>=Scenes.IMPACT[a.id]){
                 a.impact=true;
-                if(settings.sound)cue(mc.world,a.pos,a.id,true);
+                if(settings.sound)cue(mc,a.pos,a.id,true);
             }
             Stage.draw(a.id,t,a.pos,camera,a.yaw,a.scale);
         }
         Stage.flush(buffers);
     }
-    private static void cue(ClientWorld world,Vec3d pos,int id,boolean hit){
+    private static void cue(MinecraftClient mc,Vec3d pos,int id,boolean hit){
         SoundEvent sound=switch(id){
             case 0 -> hit?BLOCK_BEACON_POWER_SELECT:BLOCK_CONDUIT_ACTIVATE;
             case 1 -> hit?ENTITY_IRON_GOLEM_ATTACK:BLOCK_PISTON_EXTEND;
@@ -293,7 +350,15 @@ public final class CrystalOreo implements ClientModInitializer {
             default -> hit?BLOCK_ANVIL_LAND:BLOCK_ENCHANTMENT_TABLE_USE;
         };
         float pitch=switch(id){case 3,10,13->1.45f;case 1,4,5,12->.72f;default->1.1f;};
-        world.playSoundClient(pos.x,pos.y+.85,pos.z,sound,SoundCategory.PLAYERS,hit?.55f:.32f,pitch,false);
-        if(id==25 && hit)world.playSoundClient(pos.x,pos.y+1,pos.z,ENTITY_CHICKEN_EGG,SoundCategory.PLAYERS,.43f,1.32f,false);
+        var sounds=mc.getSoundManager();
+        cues.removeIf(cue->!sounds.isPlaying(cue));
+        playCue(mc,sound,pos,.85,hit?.55f:.32f,pitch);
+        if(id==25 && hit)playCue(mc,ENTITY_CHICKEN_EGG,pos,1,.43f,1.32f);
+    }
+    // Keep handles so switching off never silences matching sounds from the game.
+    private static void playCue(MinecraftClient mc,SoundEvent sound,Vec3d pos,double height,float volume,float pitch){
+        var cue=new PositionedSoundInstance(sound,SoundCategory.PLAYERS,volume,pitch,
+                SoundInstance.createRandom(),pos.x,pos.y+height,pos.z);
+        if(mc.getSoundManager().play(cue)!=SoundSystem.PlayResult.NOT_STARTED)cues.add(cue);
     }
 }

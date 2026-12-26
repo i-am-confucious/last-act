@@ -2,13 +2,15 @@ package dev.lastact;
 
 import java.util.*;
 import java.nio.file.*;
+import static dev.lastact.OreoCraft.Shortcut.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 public final class SceneTests {
     private static void check(boolean ok,String message){
         if(!ok) throw new AssertionError(message);
     }
     private static void settings() throws Exception {
-        Path file=Files.createTempFile("crystaloreo-test",".properties");
+        Path file=Files.createTempFile("oreocraft-test",".properties");
         try {
             Files.writeString(file,"selected=9\nshuffle=false\nsound=false\nmenuKey=84\nupdates=false\n");
             var s=new Settings(file);
@@ -26,6 +28,69 @@ public final class SceneTests {
             var bounds=new Settings(file);
             check(bounds.crystalPercent==25 && bounds.lengthPercent==200 && bounds.menuKey==75,"value bounds");
         } finally {Files.deleteIfExists(file);}
+    }
+    private static void checkChoices(Settings s,boolean kills){
+        check(s.enabled==kills,"legacy enabled controls Kills independently");
+        check(!s.shuffle && s.selected==12 && s.rotation.equals(Rotation.parse("5,12,25")),"preserve effect selection");
+        check(s.compact && s.focus && !s.sound && s.lengthPercent==175,"preserve effect controls");
+        check(s.crystalPercent==45 && s.menuKey==84 && !s.updates,"preserve scale, key and update preference");
+    }
+    private static void disabledHooks(){
+        // With master off even a preview or packet callback must exit before accessing the client.
+        OreoCraft.damage(null);
+        OreoCraft.message(null);
+        OreoCraft.status(null);
+        OreoCraft.preview(0);
+        OreoCraft.frameCamera();
+        OreoCraft.render(null,null);
+        OreoCraft.indicator(null);
+        check(OreoCraft.focusAmount()==0 && !OreoCraft.replaced(null),"vanilla camera and player rendering");
+        check(OreoCraft.crystalScale()==1f,"vanilla crystal size while bypassed");
+        check(!OreoCraft.canCheck(),"no update checks during bypass");
+        check(!OreoCraft.key(0,75,0),"ignore the default key after remapping");
+        check(!OreoCraft.key(0,OreoCraft.settings.menuKey,14),"ignore Ctrl+Alt+Super shortcuts");
+        check(OreoCraft.shortcut(84,0)==MENU && OreoCraft.shortcut(84,GLFW_MOD_CONTROL)==TOGGLE,"can re-enable");
+        check(OreoCraft.shortcut(84,GLFW_MOD_SHIFT)==NONE,"no previews while off");
+    }
+    private static void masterSwitch() throws Exception {
+        Settings previous=OreoCraft.settings;
+        Path file=Files.createTempFile("oreocraft-master-test",".properties");
+        try {
+            for(boolean kills:new boolean[]{false,true}){
+                Files.writeString(file,"enabled="+kills+"\nselected=12\nshuffle=false\nrotation=5,12,25\n"
+                        +"compact=true\nfocus=true\nsound=false\nlengthPercent=175\n"
+                        +"crystalPercent=45\nmenuKey=84\nupdates=false\n");
+                OreoCraft.settings=new Settings(file);
+                check(OreoCraft.settings.master,"old configs default to master on");
+                check(OreoCraft.shortcut(84,GLFW_MOD_CONTROL|GLFW_MOD_CAPS_LOCK)==TOGGLE,"Ctrl + remapped menu key");
+                check(OreoCraft.shortcut(84,GLFW_MOD_SHIFT)==PREVIEW,"preview shortcut");
+                check(OreoCraft.shortcut(84,GLFW_MOD_CONTROL|GLFW_MOD_SHIFT)==NONE,"ignore mixed shortcuts");
+                checkChoices(OreoCraft.settings,kills);
+                check(OreoCraft.crystalScale()==.45f,"crystal scaling independent of Kills");
+
+                OreoCraft.setMaster(false);
+                check(!OreoCraft.settings.master,"immediate master bypass");
+                checkChoices(OreoCraft.settings,kills);
+                disabledHooks();
+                OreoCraft.settings=new Settings(file);
+                check(!OreoCraft.settings.master,"master bypass survives restart");
+                checkChoices(OreoCraft.settings,kills);
+                disabledHooks();
+
+                OreoCraft.setMaster(true);
+                check(OreoCraft.settings.master && OreoCraft.crystalScale()==.45f,"restore saved scale immediately");
+                checkChoices(OreoCraft.settings,kills);
+                var restored=new Settings(file);
+                check(restored.master,"master restored on disk");
+                checkChoices(restored,kills);
+            }
+            Files.writeString(file,"master=false\nupdates=true\n");
+            OreoCraft.settings=new Settings(file);
+            check(OreoCraft.shortcut(GLFW_KEY_K,GLFW_MOD_CONTROL)==TOGGLE,"default Ctrl + K");
+        } finally {
+            OreoCraft.settings=previous;
+            Files.deleteIfExists(file);
+        }
     }
     private static void rotations(){
         var rotation=new Rotation();
@@ -82,7 +147,7 @@ public final class SceneTests {
         }
     }
     public static void main(String[] args) throws Exception {
-        settings();camera();
+        settings();masterSwitch();camera();
         var returns=new ReturnCheck();
         check(!returns.changed(true,0),"initial foreground");
         check(!returns.changed(false,10) && !returns.changed(true,3_600_009L),"less than an hour");
@@ -132,6 +197,6 @@ public final class SceneTests {
             }
             check(n>10000,"empty scene "+i);
         }
-        System.out.println("Settings, focus, kill evidence, shuffle and "+Scenes.NAMES.length*241+" frames passed. Peak quads: "+max);
+        System.out.println("Settings, master switch, focus, kill evidence, shuffle and "+Scenes.NAMES.length*241+" frames passed. Peak quads: "+max);
     }
 }

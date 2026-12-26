@@ -13,7 +13,7 @@ final class Settings {
     int selected=0,menuKey=75;
     BitSet rotation=Rotation.all();
     int crystalPercent=100, lengthPercent=Scenes.DEFAULT_LENGTH;
-    boolean focus=true;
+    boolean master=true,focus=true;
     boolean shuffle=true,enabled=true,sound=true,updates=true,compact=false;
     boolean saved=true;
 
@@ -26,6 +26,7 @@ final class Settings {
         if(existing){
             try(var in=Files.newInputStream(path)){
                 props.load(in);
+                master=flag("master",true);
                 shuffle=flag("shuffle",true); enabled=flag("enabled",true);
                 sound=flag("sound",true); updates=flag("updates",true); compact=flag("compact",false);
                 focus=flag("focus",true);
@@ -51,6 +52,7 @@ final class Settings {
         return Boolean.parseBoolean(props.getProperty(name,String.valueOf(fallback)));
     }
     void save(){
+        props.setProperty("master",String.valueOf(master));
         props.setProperty("shuffle",String.valueOf(shuffle));
         props.setProperty("rotation",Rotation.encode(rotation));
         props.setProperty("selected",String.valueOf(selected));
@@ -65,7 +67,7 @@ final class Settings {
         try {
             Files.createDirectories(path.getParent());
             try(var out=Files.newOutputStream(path)){
-                props.store(out,"CrystalOreo | menuKey uses GLFW key codes. 75 = K. Rotation is all or comma-separated zero-based scene IDs.");
+                props.store(out,"OreoCraft | menuKey uses GLFW key codes. 75 = K. Rotation is all or comma-separated zero-based scene IDs.");
             }
             saved=true;
         }catch(IOException e){saved=false;}

@@ -1,6 +1,6 @@
 package dev.lastact.mixin;
 
-import dev.lastact.CrystalOreo;
+import dev.lastact.OreoCraft;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.state.WorldRenderState;
 import net.minecraft.client.util.math.MatrixStack;
@@ -15,6 +15,6 @@ abstract class RenderWorld {
     @Inject(method="method_62206",at=@At("TAIL"),remap=false)
     private void lastact$renderBlockDamage(MatrixStack matrices,VertexConsumerProvider.Immediate buffers,
                                            WorldRenderState state,CallbackInfo ci) {
-        CrystalOreo.render(buffers,state.cameraRenderState.pos);
+        OreoCraft.render(buffers,state.cameraRenderState.pos);
     }
 }

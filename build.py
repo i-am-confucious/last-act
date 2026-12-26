@@ -98,10 +98,11 @@ def main():
         files = {p.relative_to(out).as_posix():p.read_bytes() for p in out.rglob('*.class')}
         for filename in ['fabric.mod.json','lastact.mixins.json','lastact.pub']:
             files[filename] = (resources/filename).read_bytes()
-        target = BUILD/'last-act-1.21.11.jar'
+        target = BUILD/'OreoCraft-1.21.11.jar'
         pack(files,target)
-        # The old name is the fixed endpoint used by 1.0.0. Both files are identical.
-        (BUILD/'CrystalOreo-1.21.11.jar').write_bytes(target.read_bytes())
+        # Preserve the update endpoint and the download link from earlier releases.
+        for alias in ('last-act-1.21.11.jar', 'CrystalOreo-1.21.11.jar'):
+            (BUILD/alias).write_bytes(target.read_bytes())
         print(target, hashlib.sha256(target.read_bytes()).hexdigest())
 
 if __name__ == '__main__':

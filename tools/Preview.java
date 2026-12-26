@@ -203,14 +203,15 @@ public final class Preview {
     }
 
     private static void marquee(BufferedImage image) {
-        // CrystalOreo. Hand-lettered pixel glyphs with chrome highlights.
+        // OreoCraft. Hand-lettered pixel glyphs with chrome highlights.
         int[][] logo={
-            {15,31,24,24,24,31,15}, {30,31,27,30,28,30,27}, {27,27,27,14,4,4,4},
-            {15,31,24,14,3,31,30}, {31,31,14,14,14,14,14},
-            {14,31,27,31,31,27,27}, {24,24,24,24,24,31,31},
             {14,31,27,27,27,31,14}, {30,31,27,30,28,30,27},
-            {31,31,24,30,24,31,31}, {14,31,27,27,27,31,14}
+            {31,31,24,30,24,31,31}, {14,31,27,27,27,31,14},
+            {15,31,24,24,24,31,15}, {30,31,27,30,28,30,27},
+            {14,31,27,31,31,27,27}, {31,31,24,30,30,24,24},
+            {31,31,14,14,14,14,14}
         };
+        int half=30*logo.length+1;
         int[] tones={0x53efe0,0x7486ff,0xf65d9d};
         Graphics2D g=image.createGraphics();
         int center=image.getWidth()/2;
@@ -218,7 +219,7 @@ public final class Preview {
             Graphics2D bar=(Graphics2D)g.create();
             if(side==1){ bar.translate(image.getWidth(),0); bar.scale(-1,1); }
             for(int i=0;i<3;i++) {
-                int y=41+13*i, edge=center-421+14*i;
+                int y=41+13*i, edge=center-half-90+14*i;
                 bar.setPaint(new GradientPaint(0,y,new Color(0x151b31),edge,y,new Color(tones[i])));
                 bar.fillPolygon(new int[]{9,edge,edge+7,9},new int[]{y,y,y+7,y+7},4);
                 for(int j=0;j<2;j++) {
@@ -230,10 +231,10 @@ public final class Preview {
             bar.dispose();
         }
         for(int layer=1;layer>=0;layer--) for(int glyph=0;glyph<logo.length;glyph++) {
-            int left=center-331+60*glyph;
+            int left=center-half+60*glyph;
             for(int row=0;row<7;row++) {
                 g.setColor(new Color(layer==1?0x563482:
-                    (glyph<7? (row<4?0x97ffff:0x46b8ff) : (row<4?0xffffff:0xd9c3ff))));
+                    (glyph<4? (row<4?0xffffff:0xd9c3ff) : (row<4?0x97ffff:0x46b8ff))));
                 for(int col=0;col<5;col++) if((logo[glyph][row]&(16>>col))!=0)
                     g.fillRect(left+10*col+(6-row)*2,20+10*row+layer*7,10,10);
             }

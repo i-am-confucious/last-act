@@ -16,7 +16,7 @@ final class Panel extends Screen {
     private int x,y,w,top,page=-1,pages;
     private BitSet draft;
     private ButtonWidget check;
-    Panel(Settings settings){super(Text.literal("CrystalOreo"));s=settings;}
+    Panel(Settings settings){super(Text.literal("OreoCraft"));s=settings;}
     @Override public boolean shouldPause(){return false;}
     private ButtonWidget button(int left,int top,int width,String label,Runnable action){
         return addDrawableChild(ButtonWidget.builder(Text.literal(label),b->action.run())
@@ -27,13 +27,18 @@ final class Panel extends Screen {
             .setTooltip(Tooltip.of(Text.literal(tooltip)));
     }
     private void refresh(){s.save();clearAndInit();}
+    void toggleMaster(){
+        OreoCraft.setMaster(!s.master);
+        clearAndInit();
+    }
+    private String shortcut(){return s.menuKey==75?"Ctrl + K":"Ctrl + menu key";}
     private void editRotation(){
         draft=(BitSet)s.rotation.clone();
         clearAndInit();
     }
     private void cancelEdit(){draft=null;clearAndInit();}
     @Override public void close(){
-        if(draft!=null)cancelEdit();
+        if(s.master && draft!=null)cancelEdit();
         else super.close();
     }
     private void rotationControls(){
@@ -52,8 +57,15 @@ final class Panel extends Screen {
     }
     private static String on(boolean value){return value?"On":"Off";}
     @Override protected void init(){
-        w=Math.min(width-14,544)/4*4;
         check=null;
+        if(!s.master){
+            w=Math.min(width-14,280);
+            x=(width-w)/2; top=(height-72)/2;
+            button(x+8,top+44,w-83,"Turn mod on",this::toggleMaster);
+            button(x+w-71,top+44,63,"Done",this::close);
+            return;
+        }
+        w=Math.min(width-14,544)/4*4;
         boolean wide=w>=485 && height>=260;
         int cols=wide?5:3;
         int count=(wide?6:5)*cols;
@@ -80,7 +92,9 @@ final class Panel extends Screen {
             }else if(k==s.selected)choice.setMessage(Text.literal(Scenes.NAMES[k]).formatted(Formatting.AQUA));
         }
         if(draft!=null){rotationControls();return;}
-        control(0,0,"Preview","Play "+Scenes.NAMES[s.selected]+" in front of you.",()->{close();CrystalOreo.preview(s.selected);});
+        button(x+1,top+1,72,"Mod: On",this::toggleMaster)
+            .setTooltip(Tooltip.of(Text.literal("Turn off all OreoCraft effects. "+shortcut()+" toggles the mod in game.")));
+        control(0,0,"Preview","Play "+Scenes.NAMES[s.selected]+" in front of you.",()->{close();OreoCraft.preview(s.selected);});
         control(1,0,s.shuffle?"Shuffle":"Pinned","Switch between your saved rotation and a single pinned scene.",()->{s.shuffle=!s.shuffle;refresh();});
         control(2,0,"Edit rotation","Choose the finishers that play in Shuffle.",this::editRotation);
         control(3,0,"Focus: "+on(s.focus),"Turn toward the scene and dim the world. Move the mouse to release the camera.",()->{s.focus=!s.focus;refresh();});
@@ -88,7 +102,7 @@ final class Panel extends Screen {
         control(1,1,s.compact?"FX: Small":"FX: Full","Change the size of the finisher.",()->{s.compact=!s.compact;refresh();});
         control(2,1,"Updates: "+on(s.updates),"Check on launch and when returning after an hour away. Queued updates install on exit.",()->{
             s.updates=!s.updates;
-            if(s.updates)CrystalOreo.checkNow();
+            if(s.updates)OreoCraft.checkNow();
             refresh();
         });
         control(3,1,"Kills: "+on(s.enabled),"Play effects on player kills. Previews work either way.",()->{s.enabled=!s.enabled;refresh();});
@@ -100,11 +114,11 @@ final class Panel extends Screen {
         button(x+2*half+1,y+173,46,"Reset",()->{s.crystalPercent=100;s.lengthPercent=Scenes.DEFAULT_LENGTH;refresh();})
             .setTooltip(Tooltip.of(Text.literal("Reset both sliders.")));
         button(x+w-47,y+199,46,"Done",this::close);
-        check=button(x+w-115,y+199,66,"Check now",CrystalOreo::checkNow);
-        check.active=CrystalOreo.canCheck();
+        check=button(x+w-115,y+199,66,"Check now",OreoCraft::checkNow);
+        check.active=OreoCraft.canCheck();
         check.setTooltip(Tooltip.of(Text.literal("With Updates on, check GitHub now and install a verified update on exit.")));
     }
-    @Override public void tick(){super.tick();if(check!=null)check.active=CrystalOreo.canCheck();}
+    @Override public void tick(){super.tick();if(check!=null)check.active=OreoCraft.canCheck();}
     private static final class Percent extends SliderWidget {
         private final int min,max;
         private final String name;
@@ -121,11 +135,19 @@ final class Panel extends Screen {
     }
     @Override public void removed(){s.save(); super.removed();}
     @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
-        g.fill(x-4,top-3,x+w+4,y+(draft==null?226:187),0xe2111323);
+        int bottom=s.master?y+(draft==null?226:187):top+72;
+        g.fill(x-4,top-3,x+w+4,bottom,0xe2111323);
         g.fill(x-4,top-3,x+w+4,top-1,0xff83ece7);
-        g.drawTextWithShadow(textRenderer,draft==null?"CrystalOreo  §7"+CrystalOreo.version:"Edit rotation",x+3,top+7,0xff93fdf2);
+        if(!s.master){
+            g.drawCenteredTextWithShadow(textRenderer,"OreoCraft "+OreoCraft.version+" is off",width/2,top+9,0xff93fdf2);
+            String message=s.saved?shortcut()+" turns it back on.":"Could not save config/lastact.properties";
+            g.drawCenteredTextWithShadow(textRenderer,message,width/2,top+26,s.saved?0xffc9d7e6:0xffffc26b);
+            super.render(g,mouseX,mouseY,delta);
+            return;
+        }
         if(pages>1)g.drawCenteredTextWithShadow(textRenderer,(page+1)+"/"+pages,x+w-39,top+7,0xffffffff);
         if(draft!=null){
+            g.drawTextWithShadow(textRenderer,"Edit rotation",x+3,top+7,0xff93fdf2);
             String count=draft.cardinality()+" / "+Scenes.NAMES.length+" selected";
             g.drawCenteredTextWithShadow(textRenderer,count,width/2,top+7,0xffecf7ff);
             String line=draft.isEmpty()?"Select at least one finisher.":"Only checked finishers will play in Shuffle.";
@@ -134,12 +156,14 @@ final class Panel extends Screen {
             super.render(g,mouseX,mouseY,delta);
             return;
         }
-        String title=(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected];
-        g.drawCenteredTextWithShadow(textRenderer,textRenderer.trimToWidth(title,pages>1?w-182:w-190),
-                width/2+(pages>1?12:0),top+7,0xffecf7ff);
+        g.drawCenteredTextWithShadow(textRenderer,"OreoCraft  §7"+OreoCraft.version,width/2,top+7,0xff93fdf2);
+        if(pages==1){
+            String title=(s.shuffle?"Preview  ":"Pinned  ")+Scenes.NAMES[s.selected];
+            g.drawTextWithShadow(textRenderer,title,x+w-3-textRenderer.getWidth(title),top+7,0xffecf7ff);
+        }
         String hint=s.shuffle?"Shuffle · "+s.rotation.cardinality()+" in rotation":"Pinned for every kill";
         g.drawTextWithShadow(textRenderer,hint,x+3,y+198,0xffc9d7e6);
-        String status=s.saved?CrystalOreo.statusText():"Could not save config/lastact.properties";
+        String status=s.saved?OreoCraft.statusText():"Could not save config/lastact.properties";
         g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(status,w-121),x+3,y+211,0xff99aabd);
         super.render(g,mouseX,mouseY,delta);
     }
